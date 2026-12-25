@@ -24,49 +24,17 @@ export const LAND = {
   clock: 0, last: null, fall: 0,
 
   /** The hole hangs above the title; on the way in it comes to the middle, where the funnel opens. */
-  lift() { return 1 - ease(this.fall / 0.8); },
+  lift() { return this.liftAt(this.fall); },
+  liftAt(fall) { return 1 - ease(fall / 0.8); },
 
-  /** Where the logo stands at rest, as parts of the canvas: middle, lower edge, width, height. */
-  mark: { x: 0.5, low: 0.7, w: 0.4, h: 0.1 },
-  /** Its place on the image plane, seen from the hole, and how much of the bending it keeps at rest.
-      A lens moves a point at distance t outwards, further the closer it is to the hole. So the middle
-      of the logo moves furthest. `bend` makes that the same on every screen. Bent, the logo still
-      keeps the width and the lower edge that the page gives it. */
-  place(holeX, holeY, tanX, tanY, near, behind) {
-    const { mark } = this, half = mark.w * tanX, tall = mark.h * tanY;
-    // How far the hole moves what is seen at t: the ray passes it at b and turns by 2 / b, and a little more.
-    const moved = (t) => {
-      const angle = Math.atan(t), sin = Math.sin(angle), cos = Math.cos(angle), b = near * sin;
-      const turn = 2 * cos / b + 15 * Math.PI / 16 / (b * b);
-      return t - (near * sin * cos + (behind + near * sin * sin) * Math.tan(angle - turn)) / (near + behind);
-    };
-    const low = Math.max(holeY - (1 - 2 * mark.low) * tanY, 0.05 + tall), down = low - tall, end = Math.hypot(down, half);
-    const bend = Math.min(this.arch * 2 * half / (moved(down) - moved(end) * down / end), 2.5);
-    const from = (t) => t - bend * moved(t); // what is seen at t
-    const to = (u) => { let a = u, b = u + 2; for (let n = 0; n < 40; n++) { const m = (a + b) / 2; if (from(m) < u) a = m; else b = m; } return b; };
-    let s = half, h = tall, y = down;
-    for (let n = 0; n < 24; n++) {
-      h = s * tall / half; y = from(low) - h;
-      const corner = Math.hypot(s, y - h); // the upper corners reach furthest out
-      s *= half / (s * to(corner) / corner);
-    }
-    const far = Math.hypot(s, y + h), at = to(far);
-    // `reach`: with more bending than the hole has, rays from further out on the plane still meet the logo
-    return { x: (2 * mark.x - 1) * tanX - holeX, y: -y, s, bend, reach: Math.max(1, (at - moved(at)) / far) * 1.05 };
-  },
-  arch: 0.075, // how much lower the middle of the logo hangs than its ends, against its width
-  /** The logo reads straight from one camera angle only and gravity bends it from every other one.
-      So the camera drifts, slowly. */
-  phase: 0, side: 0,
-  drift(cam, dt, settled, hold) {
-    this.phase += dt * settled;
-    const az = 8 * Math.sin(this.phase * 0.5) * hold, rad = az * Math.PI / 180;
-    cam.az += az;
-    cam.el += (1 - Math.cos(this.phase * 0.31)) * hold;
-    // The letters stand 30 behind the hole and the camera 30 before it, so they slide sideways as it
-    // turns. The view follows them most of the way: logo and hole both stay close to the middle.
-    // An upright screen has no room beside the logo, so there it follows all the way.
-    this.side = clamp(1.3 - 0.5 * innerWidth / innerHeight, 0.6, 1) * 30 * Math.sin(rad) / (30 + 30 * Math.cos(rad));
+  /** The original scene's measures, on its image plane (tan of the angle from the hole): width of the
+      logo and its upper edge under the hole. The second set is the original one for phones. */
+  sizes: { wide: { logo: 1.12, top: 0.2025 }, compact: { logo: 0.8, top: 0.2025 } },
+  /** Where that stands on the canvas: pixels for one unit, and the place of the hole. */
+  frame: { unit: 1000, x: 720, y: 360, logo: 1.12, top: 0.2025 },
+  view(w, h, params) {
+    const { unit, x, y, logo, top } = this.frame;
+    return { P: { ...params, bhX: 2 * x / w - 1, bhY: 1 - 2 * y / h, logoX: 0, logoW: logo, logoTop: -top }, tx: w / 2 / unit, ty: h / 2 / unit };
   },
 
   /** Takes the scene's time, returns the funnel's: it stops flowing while candles land. */

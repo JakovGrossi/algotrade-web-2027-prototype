@@ -3,17 +3,30 @@ import { layout, toClip, drawStill, WEEKS } from './calendar.js';
 import { MARK } from './mark.js';
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
-const root = document.documentElement, clamp = (x) => Math.min(Math.max(x, 0), 1);
+const root = document.documentElement, clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---- opening scene ------------------------------------------------------ */
 const track = $('[data-track]'), stage = $('[data-stage]'), host = $('[data-host]');
 const intro = $('[data-intro]'), dates = $('[data-dates]'), plot = $('[data-plot]'), still = $('[data-still]');
 // Screens of scroll: into the hole, funnel, landing, then the calendar stands for a moment.
-const FALL = 0.6, HAND = 0.75, SETTLE = 0.65, HOLD = 0.35;
+const SETTLE = 0.65, HOLD = 0.35, LOGO = 190.97624 / 34.164425;
+let FALL = 0.86, HAND = 0.66; // the original's scroll lengths, in screens
 let scene = null, screenH = 0;
 
 const live = () => root.classList.contains('is-live');
+
+/* The original scene's framing: how large the logo is, how far under the hole, for how wide a view.
+   The date and the button hang under the logo; the view widens only if they would not fit. */
+function frame(vw) {
+  const compact = vw < 720, size = LAND.sizes[compact ? 'compact' : 'wide'], logoH = size.logo / LOGO, above = 0.19; // the disk over the hole
+  const text = $('.intro__under', intro).offsetHeight, bar = $('.bar').offsetHeight, foot = compact ? 32 : 24, gap = clamp(screenH * 0.03, 14, 30);
+  const room = screenH - bar - foot - gap - text;
+  const unit = Math.min(screenH / 2 / 0.42, vw / (size.logo * 1.1), room / (above + size.top + logoH));
+  const y = bar + (room - unit * (above + size.top + logoH)) * 0.5 + unit * above;
+  LAND.frame = { unit, x: vw / 2, y, logo: size.logo, top: size.top };
+  for (const [k, v] of Object.entries({ unit, hole: y, logo: size.logo * unit, top: y + size.top * unit, gap })) intro.style.setProperty(`--${k}`, `${v}px`);
+}
 
 function measure() {
   const vw = root.clientWidth, dpr = devicePixelRatio || 1;
@@ -21,14 +34,12 @@ function measure() {
   const cell = Math.max(1, Math.round(Math.min(Math.max(vw / 331, 3), 7) * dpr)) / dpr;
   root.style.setProperty('--cell', `${cell}px`);
   CELL.size = cell;
-  screenH = stage.clientHeight;
+  screenH = intro.clientHeight;
+  [FALL, HAND] = vw < 720 ? [0.7, 0.5] : [0.86, 0.66];
+  root.style.setProperty('--screens', 1 + FALL + HAND + SETTLE + HOLD);
   const w = Math.ceil(vw / cell), h = Math.ceil(screenH / cell);
   host.style.width = `${w * cell}px`; host.style.height = `${h * cell}px`;
-  // The scene draws the logo, exactly where the page would have it.
-  const at = $('h1 img', intro).getBoundingClientRect(), top = intro.getBoundingClientRect();
-  // A little higher, because its lower edge swings, and with room to swing on a narrow screen.
-  const wide = Math.min(at.width, vw * 0.86);
-  LAND.mark = { x: (at.left - top.left + at.width / 2) / (w * cell), low: (at.bottom - top.top - wide * 0.03) / (h * cell), w: wide / (w * cell), h: at.height * wide / at.width / (h * cell) };
+  frame(vw);
 
   const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
   const plan = layout({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell);
@@ -57,37 +68,49 @@ function follow() {
   const fall = clamp(y / FALL), hand = clamp((y - FALL) / HAND), land = clamp((y - FALL - HAND) / SETTLE);
   LAND.target = land;
   scene?.hero.setScroll(fall, { handoff: hand, handoffScreens: HAND, fallScreens: FALL });
-  const out = clamp(fall / 0.09), shown = clamp((land - 0.55) / 0.35);
-  intro.style.opacity = 1 - out; intro.inert = out > 0.6;
+  // The lines under the logo stand on its plane: they grow and go with it.
+  const out = clamp((fall - 0.3) / 0.3), shown = clamp((land - 0.55) / 0.35), { y: hole } = LAND.frame;
+  intro.style.setProperty('--grow', 46 / (30 * 0.35 ** fall + 16)); intro.style.setProperty('--sink', `${(screenH / 2 - hole) * (1 - LAND.liftAt(fall))}px`);
+  intro.style.opacity = 1 - out * out * (3 - 2 * out); intro.inert = fall > 0.3;
   dates.style.opacity = shown;
 }
 
 function goStill() {
   scene?.destroy(); scene = null;
-  root.classList.remove('is-live');
+  root.classList.remove('is-live', 'has-scene');
   intro.style.opacity = dates.style.opacity = ''; intro.inert = false;
   measure();
 }
+
+/* The first frames are slow, while the browser prepares the scene. */
+const smooth = () => new Promise((done) => {
+  const end = performance.now() + 6000; let last = performance.now(), good = 0;
+  requestAnimationFrame(function tick(t) {
+    good = t - last < 50 ? good + 1 : 0; last = t;
+    if (good > 5 || t > end) done(); else requestAnimationFrame(tick);
+  });
+});
 
 async function open() {
   measure();
   if (!live()) return;
   try {
     const { t: mountHero } = await import('../vendor/black-hole.js');
-    const wide = root.clientWidth >= 720 && innerWidth > innerHeight; // upright tablets get the phone layout
-    const tablet = !wide && root.clientWidth >= 720, low = innerHeight < 740;
     scene = mountHero(host, {
       debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true, wordmarkSvg: MARK,
       params: {
-        sublines: false, textGlow: 0, textD: 30, fallTextFrom: 0.2, fallTextTo: 0.5, logoW: 0.5,
-        bhX: 0, bhY: low ? 0.46 : wide ? 0.4 : 0.36, fov: wide ? (low ? 0.52 : 0.4) : tablet ? 0.5 : 0.6, heroEl: 11, roll: -7,
-        dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
-        introDur: 4,
+        // Only the look differs from the original. Camera, lens, intro, pointer and fall are its own defaults.
+        sublines: false, textGlow: 0, dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
       },
     });
     const { ok } = await scene.hero.ready;
-    if (!ok) goStill();
-    else if (scrollY > screenH * 0.2) scene.hero.skipIntro(); // opened further down, e.g. at #dates
+    if (!ok) return goStill();
+    await smooth();
+    // The intro plays from black. Where the scene takes long to get ready, its still is there first (css) and
+    // fades out. The original drops the intro then; here it always plays, as it is what bends the logo.
+    if (scrollY > screenH * 0.2) scene.hero.skipIntro(); else scene.hero.playIntro();
+    intro.style.setProperty('--shown', getComputedStyle(document.querySelector('.intro h1 img')).opacity);
+    root.classList.add('has-scene');
   } catch (e) { console.warn('[scene] still version', e); goStill(); }
 }
 

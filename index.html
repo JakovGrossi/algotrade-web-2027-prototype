@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/algotrade-display-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=19d70ea4">
+<link rel="stylesheet" href="css/site.css?v=cfb8ea0c">
 <script>
   // The pinned scene needs WebGL2 and motion. Everyone else gets the still version.
   (function () {
@@ -58,14 +58,14 @@
       <div class="host" data-host aria-hidden="true"></div>
 
       <section class="intro" data-intro aria-labelledby="title">
-        <img class="intro__still" src="assets/brand/black-hole.png" alt="" width="240" height="91">
+        <img class="intro__still" src="assets/brand/black-hole.png" alt="" width="241" height="88">
         <div class="intro__text">
           <h1 id="title"><img src="assets/brand/logo-white.svg" alt="AlgoTrade Hackathon 2027" width="191" height="34"></h1>
-          <p class="intro__when"><time datetime="2027-05-21/2027-05-23">21–23 May 2027</time> Mozaik Event Centar, Zagreb</p>
-          <p class="intro__line">24 hours of algorithmic trading for 300 students, with €10,000 in prizes</p>
-          <div class="intro__act">
+          <div class="intro__under">
+            <p class="intro__when"><time datetime="2027-05-21/2027-05-23">21–23 May 2027</time> Mozaik Event Centar, Zagreb</p>
+            <p class="intro__line">24 hours of algorithmic trading for 300 students, with €10,000 in prizes</p>
             <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
-            <p data-apply-note hidden></p>
+            <p class="intro__note" data-apply-note hidden></p>
           </div>
         </div>
       </section>
@@ -118,12 +118,15 @@
     </div>
 
     <div class="wrap split about__more">
-      <figure>
-        <img src="assets/photos/2026_DSC04976.webp" alt="Two teammates seen from behind in AlgoTrade 2026 shirts, working at a long table" width="1440" height="958" loading="lazy">
-      </figure>
       <div class="prose">
         <p class="lead">AlgoTrade brings future quants and developers to Zagreb to show what they can do in front of the companies that hire them.</p>
         <p>In 2026 we received more than 1,000 applications for 300 places.</p>
+      </div>
+      <div class="four">
+        <img src="assets/photos/2026_DSC00171.webp" alt="Participants with backpacks look for their tables as the task presentation is about to start" width="1440" height="960" loading="lazy">
+        <img src="assets/photos/2026_DSC00612.webp" alt="Two participants point at the live scoreboard on the big screen" width="1440" height="960" loading="lazy">
+        <img src="assets/photos/2026_DSC00664.webp" alt="A participant points at price charts in the trading dashboard on a laptop" width="1440" height="960" loading="lazy">
+        <img src="assets/photos/2026_DSC04976.webp" alt="Two teammates seen from behind in AlgoTrade 2026 shirts, working at a long table" width="1440" height="958" loading="lazy">
       </div>
     </div>
     <div class="wrap split split--turned">
@@ -144,11 +147,9 @@
     </ol>
   </section>
 
-  <section class="wrap side" id="taking-part" aria-labelledby="part-title">
-    <div class="side__head">
-      <h2 id="part-title">Taking part</h2>
-      <figure><img src="assets/photos/2026_DSC00538.webp" alt="Two participants laugh at something on their laptop" width="1440" height="960" loading="lazy"></figure>
-    </div>
+  <section class="band band--orange" id="taking-part" aria-labelledby="part-title">
+    <div class="wrap side">
+    <h2 id="part-title">Taking part</h2>
     <dl class="rows">
       <div><dt>Team</dt><dd>Three or four people.</dd></div>
       <div><dt>Lectures</dt><dd>17 to 21 May, online. Anyone can follow them, even without competing.</dd></div>
@@ -156,41 +157,68 @@
       <div><dt>Tools</dt><dd>Use whatever you like, including generative AI.</dd></div>
       <div><dt>Costs</dt><dd>Food and drinks at the venue are on us. Travel and visas are not covered.</dd></div>
     </dl>
+    </div>
   </section>
 
-  <section class="wrap side partners" id="partners" aria-labelledby="partners-title">
-    <div class="side__head">
+  <section class="band band--white" id="partners" aria-labelledby="partners-title">
+    <div class="wrap">
+    <div class="side">
       <h2 id="partners-title">Partners</h2>
-      <p>These companies backed AlgoTrade 2026. We will announce the 2027 partners here.</p>
-      <a class="btn btn--line" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">Become a partner</a>
+      <div class="partners__text">
+        <p>These companies backed AlgoTrade 2026. We will announce the 2027 partners here.</p>
+        <a class="btn" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">Become a partner</a>
+      </div>
     </div>
     <div class="tiers">
       <h3>Gold</h3>
       <ul class="tier tier--gold">
-        <li><a href="https://www.imc.com"><img src="assets/partners/imc.png" alt="IMC" width="520" height="95" style="--w:12.5rem" loading="lazy"></a></li>
-        <li><a href="https://sig.com"><img src="assets/partners/susquehanna.png" alt="Susquehanna" width="358" height="31" style="--w:16.5rem" loading="lazy"></a></li>
-        <li><a href="https://www.wintermute.com"><img src="assets/partners/wintermute.png" alt="Wintermute" width="520" height="59" style="--w:16rem" loading="lazy"></a></li>
-        <li><a href="https://www.hudsonrivertrading.com"><img src="assets/partners/hrt.png" alt="Hudson River Trading" width="420" height="327" style="--w:7.5rem" loading="lazy"></a></li>
-        <li><a href="https://www.farseer.com"><img class="mono" src="assets/partners/farseer.svg" alt="Farseer" width="168" height="40" style="--w:11.5rem" loading="lazy"></a></li>
+        <li><a href="https://www.imc.com"><img src="assets/partners/imc.webp" alt="IMC" width="720" height="131" style="--r:2.344" loading="lazy"></a></li>
+        <li><a href="https://sig.com"><img src="assets/partners/susquehanna.webp" alt="Susquehanna" width="720" height="61" style="--r:3.436" loading="lazy"></a></li>
+        <li><a href="https://www.wintermute.com"><img src="assets/partners/wintermute.webp" alt="Wintermute" width="720" height="80" style="--r:3.000" loading="lazy"></a></li>
+        <li><a href="https://www.hudsonrivertrading.com"><img src="assets/partners/hrt.webp" alt="Hudson River Trading" width="463" height="360" style="--r:1.134" loading="lazy"></a></li>
+        <li><a href="https://www.farseer.com"><img src="assets/partners/farseer.svg" alt="Farseer" width="168" height="40" style="--r:2.049" loading="lazy"></a></li>
       </ul>
       <h3>Silver</h3>
       <ul class="tier tier--silver">
-        <li><a href="https://www.janestreet.com"><img src="assets/partners/jane-street.png" alt="Jane Street" width="292" height="109" style="--w:7rem" loading="lazy"></a></li>
-        <li><a href="https://www.jumptrading.com"><img src="assets/partners/jump.svg" alt="Jump Trading" width="365" height="160" style="--w:5.75rem" loading="lazy"></a></li>
-        <li><a href="https://positive.ie"><img src="assets/partners/positive-equity.svg" alt="Positive Equity" width="400" height="400" style="--w:4.75rem" loading="lazy"></a></li>
-        <li><a href="https://www.davincitrading.com"><img src="assets/partners/da-vinci.png" alt="Da Vinci" width="288" height="38" style="--w:8rem" loading="lazy"></a></li>
-        <li><a href="https://www.citadel.com"><img src="assets/partners/citadel.png" alt="Citadel" width="281" height="34" style="--w:8.5rem" loading="lazy"></a></li>
-        <li><a href="https://www.span.eu"><img src="assets/partners/span.png" alt="Span" width="304" height="54" style="--w:6.5rem" loading="lazy"></a></li>
+        <li><a href="https://www.janestreet.com"><img src="assets/partners/jane.webp" alt="Jane Street" width="720" height="267" style="--r:1.642" loading="lazy"></a></li>
+        <li><a href="https://www.jumptrading.com"><img src="assets/partners/jump.webp" alt="Jump Trading" width="720" height="313" style="--r:1.517" loading="lazy"></a></li>
+        <li><a href="https://positive.ie"><img src="assets/partners/pe.webp" alt="Positive Equity" width="360" height="360" style="--r:1.000" loading="lazy"></a></li>
+        <li><a href="https://www.davincitrading.com"><img src="assets/partners/davinci.webp" alt="Da Vinci" width="720" height="95" style="--r:2.753" loading="lazy"></a></li>
+        <li><a href="https://www.citadel.com"><img src="assets/partners/citadel.webp" alt="Citadel" width="636" height="76" style="--r:2.893" loading="lazy"></a></li>
+        <li><a href="https://www.span.eu"><img src="assets/partners/span.webp" alt="Span" width="720" height="127" style="--r:2.381" loading="lazy"></a></li>
       </ul>
       <h3>Bronze</h3>
       <ul class="tier tier--bronze">
-        <li><a href="https://openit.hr"><img src="assets/partners/openit.png" alt="Openit" width="420" height="311" style="--w:5.5rem" loading="lazy"></a></li>
-        <li><a href="https://telemach.hr"><img src="assets/partners/telemach.png" alt="Telemach" width="520" height="88" style="--w:6.5rem" loading="lazy"></a></li>
-        <li><a href="https://prototype-3d.eu"><img src="assets/partners/prototype-3d.png" alt="Prototype 3D" width="520" height="117" style="--w:8rem" loading="lazy"></a></li>
-        <li><a href="https://fer.unizg.hr"><img src="assets/partners/fer.png" alt="FER" width="282" height="119" style="--w:4.5rem" loading="lazy"></a></li>
+        <li><a href="https://openit.hr/"><img src="assets/partners/openit.webp" alt="Openit" width="486" height="360" style="--r:1.162" loading="lazy"></a></li>
+        <li><a href="https://telemach.hr"><img src="assets/partners/telemach.webp" alt="Telemach" width="580" height="98" style="--r:2.433" loading="lazy"></a></li>
+        <li><a href="https://prototype-3d.eu/"><img src="assets/partners/proto.webp" alt="Prototype 3D" width="720" height="162" style="--r:2.108" loading="lazy"></a></li>
+        <li><a href="https://fer.unizg.hr"><img src="assets/partners/fer.webp" alt="FER" width="438" height="184" style="--r:1.543" loading="lazy"></a></li>
       </ul>
       <h3>Community</h3>
-      <p>Zonar Zagreb, City of Zagreb, Julius Meinl, Podravka, Encian, GameBoost, Grafing, XIXO, Slastičarnica Zagreb, Kanaan, Rauch, VM2, AriZona, Sana, Uber, Velis, AWT International, Coca-Cola, Dodo Pizza, Combis and EuroCompany</p>
+      <ul class="tier tier--community">
+        <li><a href="https://www.maistra.com/properties/zonar-zagreb"><img src="assets/partners/zonar.webp" alt="Zonar Zagreb" width="156" height="292" style="--r:0.731" loading="lazy"></a></li>
+        <li><a href="https://www.zagreb.hr"><img src="assets/partners/grad-zagreb.webp" alt="City of Zagreb" width="297" height="360" style="--r:0.908" loading="lazy"></a></li>
+        <li><a href="https://juliusmeinl.com"><img src="assets/partners/julius.webp" alt="Julius Meinl" width="302" height="302" style="--r:1.000" loading="lazy"></a></li>
+        <li><a href="https://www.podravka.com"><img src="assets/partners/podravka.webp" alt="Podravka" width="720" height="227" style="--r:1.781" loading="lazy"></a></li>
+        <li><a href="https://www.encian.hr"><img src="assets/partners/encian.webp" alt="Encian" width="362" height="360" style="--r:1.003" loading="lazy"></a></li>
+        <li><a href="https://gameboostenergy.com"><img src="assets/partners/gameboost.webp" alt="GameBoost" width="720" height="243" style="--r:1.721" loading="lazy"></a></li>
+        <li><a href="https://www.tiskara-grafing.hr"><img src="assets/partners/grafing.webp" alt="Grafing" width="720" height="324" style="--r:1.491" loading="lazy"></a></li>
+        <li><a href="https://xixodrinks.com"><img src="assets/partners/xixo.webp" alt="XIXO" width="720" height="269" style="--r:1.636" loading="lazy"></a></li>
+        <li><a href="https://www.slasticarnica-zagreb.com"><img src="assets/partners/slast-zagreb.webp" alt="Slastičarnica Zagreb" width="545" height="312" style="--r:1.322" loading="lazy"></a></li>
+        <li><a href="https://www.kanaan.hr"><img src="assets/partners/kanaan.webp" alt="Kanaan" width="272" height="124" style="--r:1.481" loading="lazy"></a></li>
+        <li><a href="https://www.rauch.cc"><img src="assets/partners/rauch.webp" alt="Rauch" width="142" height="57" style="--r:1.578" loading="lazy"></a></li>
+        <li><a href="https://www.vm2.hr/o-nama/"><img src="assets/partners/vm2.webp" alt="VM2" width="441" height="360" style="--r:1.107" loading="lazy"></a></li>
+        <li><a href="https://www.vm2.hr/o-nama/"><img src="assets/partners/arizona.webp" alt="AriZona" width="547" height="360" style="--r:1.233" loading="lazy"></a></li>
+        <li><a href="https://sana-delikatese.hr"><img src="assets/partners/sana.webp" alt="Sana" width="365" height="240" style="--r:1.233" loading="lazy"></a></li>
+        <li><a href="https://uber.com"><img src="assets/partners/uber.webp" alt="Uber" width="714" height="248" style="--r:1.697" loading="lazy"></a></li>
+        <li><a href="https://www.velis.hr"><img src="assets/partners/velis.webp" alt="Velis" width="251" height="131" style="--r:1.384" loading="lazy"></a></li>
+        <li><a href="https://awt.hr"><img src="assets/partners/awt.webp" alt="AWT International" width="408" height="360" style="--r:1.065" loading="lazy"></a></li>
+        <li><a href="https://hr.coca-colahellenic.com"><img src="assets/partners/cola.webp" alt="Coca-Cola" width="720" height="226" style="--r:1.785" loading="lazy"></a></li>
+        <li><a href="https://dodopizza.hr"><img src="assets/partners/dodo.webp" alt="Dodo Pizza" width="720" height="271" style="--r:1.630" loading="lazy"></a></li>
+        <li><a href="https://combis.hr"><img src="assets/partners/combis.webp" alt="Combis" width="720" height="328" style="--r:1.482" loading="lazy"></a></li>
+        <li><a href="https://www.eurocompany99.com"><img src="assets/partners/eurocompany.webp" alt="EuroCompany" width="545" height="335" style="--r:1.275" loading="lazy"></a></li>
+      </ul>
+    </div>
     </div>
   </section>
 
@@ -214,20 +242,17 @@
 
   <section class="photos" id="photos" aria-label="Photos from AlgoTrade 2026">
     <ul class="strip" tabindex="0" aria-label="Photos, scroll sideways">
-      <li><figure><img src="assets/photos/2026_DSC02314.webp" alt="The winning teams on stage with their prize cheques" width="1440" height="960" loading="lazy"></figure></li>
-      <li><figure><img src="assets/photos/2026_DSC00171.webp" alt="Participants with backpacks look for their tables as the task presentation is about to start" width="1440" height="960" loading="lazy"></figure></li>
-      <li><figure><img src="assets/photos/2026_DSC00612.webp" alt="Two participants point at the live scoreboard on the big screen" width="1440" height="960" loading="lazy"></figure></li>
-      <li><figure><img src="assets/photos/2026_DSC00664.webp" alt="A participant points at price charts in the trading dashboard on a laptop" width="1440" height="960" loading="lazy"></figure></li>
-      <li><figure><img src="assets/photos/2026_DSC09036.webp" alt="Participants listen in a dark theatre hall" width="1440" height="960" loading="lazy"></figure></li>
-      <li><figure><img src="assets/photos/2026_DSC00408.webp" alt="A participant plays table tennis next to boxes of snacks" width="1440" height="960" loading="lazy"></figure></li>
+      <li><img src="assets/photos/2026_DSC02314.webp" alt="The winning teams on stage with their prize cheques" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC00844.webp" alt="Three organisers clown around behind tall stacks of pizza boxes in the full hall" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC09036.webp" alt="Participants listen in a dark theatre hall" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC00538.webp" alt="Two participants laugh at something on their laptop" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2025_gallery10.webp" alt="Participants follow a lecture in a steep lecture hall" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC00408.webp" alt="A participant plays table tennis next to boxes of snacks" width="1440" height="960" loading="lazy"></li>
     </ul>
   </section>
 
   <section class="wrap side" id="questions" aria-labelledby="questions-title">
-    <div class="side__head">
-      <h2 id="questions-title">Questions</h2>
-      <figure><img src="assets/photos/2026_DSC00844.webp" alt="Three organisers clown around behind tall stacks of pizza boxes in the full hall" width="1440" height="960" loading="lazy"></figure>
-    </div>
+    <h2 id="questions-title">Questions</h2>
     <div class="questions">
       <details><summary>When will I know if I am accepted?</summary><p>On 15 March 2027, two weeks after applications close.</p></details>
       <details><summary>What should I bring?</summary><p>Your laptop and peripherals, a passport or ID, an ethernet cable shorter than 5&nbsp;m, and what you would take to a sleepover.</p></details>
@@ -239,7 +264,7 @@
   </section>
 
   <section class="end" id="contact" aria-labelledby="contact-title">
-    <img class="end__art" src="assets/brand/vortex-picture.png" alt="" width="1024" height="581" loading="lazy">
+    <img class="end__art" src="assets/brand/vortex-end.png" alt="" width="1024" height="581" loading="lazy">
     <div class="end__in">
       <h2 id="contact-title" data-countdown>Applications open on 11 January</h2>
       <p class="clock" data-clock role="timer" aria-live="off" hidden><span><b data-d></b> <i>days</i></span> <span><b data-h></b> <i>hours</i></span> <span><b data-m></b> <i>minutes</i></span> <span><b data-s></b> <i>seconds</i></span></p>
@@ -262,6 +287,6 @@
   <a class="link" href="#top">Back to top</a>
 </footer>
 
-<script src="js/site.bundle.js?v=9092263a" defer></script>
+<script src="js/site.bundle.js?v=ea662071" defer></script>
 </body>
 </html>

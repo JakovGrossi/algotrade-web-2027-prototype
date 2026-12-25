@@ -18,5 +18,7 @@ Changes in `black-hole.js`:
 - After the funnel, spokes straighten into columns, rings into levels, and 25 candles fly to their dates
 - The hole hangs centred above the title and comes to the middle of the screen on the way in (`LAND.lift`)
 - Landed wicks take the colour of their body; the columns fade once the candles stand
-- The logo is the team's own (`js/mark.js`), stands where the page has it and is bent by the hole all the time: `LAND.place`, `LAND.drift`, `uBend`. It is drawn in the screen's pixels, everything else in cells
+- The logo is the team's own (`js/mark.js`), with the width, the distance under the hole and the bending of the original. It is drawn in the screen's pixels, everything else in cells
+- `LAND.view` sets the framing: the original's, moved up so the date and the button fit under the logo (`frame` in `js/main.js`)
+- Camera, lens, intro, pointer, dragging and the fall are the original's, with its default parameters
 - The tuning panel is removed
