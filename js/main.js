@@ -1,0 +1,135 @@
+import { LAND, CELL } from '../vendor/landing.js';
+import { layout, toClip, drawStill, WEEKS } from './calendar.js';
+
+const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const root = document.documentElement, clamp = (x) => Math.min(Math.max(x, 0), 1);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---- opening scene ------------------------------------------------------ */
+const track = $('[data-track]'), stage = $('[data-stage]'), host = $('[data-host]');
+const intro = $('[data-intro]'), dates = $('[data-dates]'), plot = $('[data-plot]'), still = $('[data-still]');
+// Screens of scroll: into the hole, funnel, landing, then the calendar stands for a moment.
+const FALL = 0.6, HAND = 0.75, SETTLE = 0.65, HOLD = 0.35;
+let scene = null, screenH = 0;
+
+const live = () => root.classList.contains('is-live');
+
+function measure() {
+  const vw = root.clientWidth, dpr = devicePixelRatio || 1;
+  // The artwork is 331 cells wide at 1920 px. Cells stay whole device pixels.
+  const cell = Math.max(1, Math.round(Math.min(Math.max(vw / 331, 3), 7) * dpr)) / dpr;
+  root.style.setProperty('--cell', `${cell}px`);
+  CELL.size = cell;
+  screenH = stage.clientHeight;
+  const w = Math.ceil(vw / cell), h = Math.ceil(screenH / cell);
+  host.style.width = `${w * cell}px`; host.style.height = `${h * cell}px`;
+
+  const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
+  const plan = layout({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell);
+  const nudge = plan.left * cell - (box.left - from.left); // whole cells against the text column
+  plan.columns.forEach((c, i) => dates.style.setProperty(`--c${i}`, `${(c.x + c.body / 2 - plan.left) * cell + nudge}px`));
+  dates.style.setProperty('--days', `${plan.week * WEEKS * cell + nudge}px`);
+  dates.style.setProperty('--day', `${plan.day * cell}px`);
+  if (live()) Object.assign(LAND, toClip(plan, w, h));
+  else {
+    drawStill(still, plan);
+    still.style.marginTop = `${plan.top * cell}px`; still.style.width = `${still.width * cell}px`; still.style.height = `${still.height * cell}px`;
+  }
+}
+
+function follow() {
+  if (!live()) return;
+  const y = -track.getBoundingClientRect().top / screenH;
+  const fall = clamp(y / FALL), hand = clamp((y - FALL) / HAND), land = clamp((y - FALL - HAND) / SETTLE);
+  LAND.target = land;
+  scene?.hero.setScroll(fall, { handoff: hand, handoffScreens: HAND, fallScreens: FALL });
+  const out = clamp(fall / 0.45), shown = clamp((land - 0.55) / 0.35);
+  intro.style.opacity = 1 - out; intro.inert = out > 0.6;
+  dates.style.opacity = shown;
+}
+
+function goStill() {
+  scene?.destroy(); scene = null;
+  root.classList.remove('is-live');
+  intro.style.opacity = dates.style.opacity = ''; intro.inert = false;
+  measure();
+}
+
+async function open() {
+  measure();
+  if (!live()) return;
+  try {
+    const { t: mountHero } = await import('../vendor/black-hole.js');
+    const wide = root.clientWidth >= 720;
+    scene = mountHero(host, {
+      debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true,
+      params: {
+        textOn: false, sublines: false, logoW: 0.5,
+        bhX: wide ? 0.5 : 0.1, bhY: 0.06, fov: wide ? 0.36 : 0.42, heroEl: 14, roll: -16,
+        dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
+        introDur: 4,
+      },
+    });
+    const { ok } = await scene.hero.ready;
+    if (!ok) goStill();
+  } catch (e) { console.warn('[scene] still version', e); goStill(); }
+}
+
+addEventListener('scroll', follow, { passive: true });
+new ResizeObserver(() => { measure(); scene?.hero.resize(); follow(); }).observe(stage);
+calm.addEventListener('change', () => { if (calm.matches && live()) goStill(); });
+document.fonts?.ready.then(() => { measure(); follow(); });
+open().then(follow);
+
+/* ---- links into the page -------------------------------------------------- */
+const toDates = () => scrollTo({ top: track.offsetTop + (FALL + HAND + SETTLE + 0.1) * screenH });
+if (location.hash === '#dates' && live()) addEventListener('load', toDates);
+$$('a[href="#dates"]').forEach((a) => a.addEventListener('click', (e) => {
+  if (!live()) return;
+  e.preventDefault();
+  toDates();
+  dates.focus({ preventScroll: true });
+  history.replaceState(null, '', '#dates');
+}));
+
+const menu = $('[data-menu]');
+menu.addEventListener('click', (e) => { if (e.target.closest('nav a')) menu.open = false; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; $('summary', menu).focus(); } });
+
+/* ---- applications: what the main button does today ------------------------- */
+const OPENS = new Date('2027-01-11T00:00:00+01:00'), CLOSES = new Date('2027-03-02T00:00:00+01:00');
+const APPLY_URL = ''; // put the application form here before 11 January
+const now = new Date(), state = now < OPENS ? 'soon' : now < CLOSES ? 'open' : 'closed';
+
+const ICS = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AlgoTrade//2027//EN', 'BEGIN:VEVENT',
+  'UID:applications-open-2027@algotrade.hr', 'DTSTAMP:20261225T000000Z',
+  'DTSTART;VALUE=DATE:20270111', 'DTEND;VALUE=DATE:20270112',
+  'SUMMARY:AlgoTrade 2027 applications open', 'URL:https://algotrade.hr',
+  'DESCRIPTION:Apply at algotrade.hr. Applications close on 1 March 2027.',
+  'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:AlgoTrade 2027 applications open', 'TRIGGER:PT9H', 'END:VALARM',
+  'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+
+for (const a of $$('[data-apply]')) {
+  if (state === 'soon') {
+    a.href = URL.createObjectURL(new Blob([ICS], { type: 'text/calendar' }));
+    a.download = 'algotrade-2027-applications-open.ics';
+  } else if (state === 'open') {
+    a.textContent = 'Apply'; a.href = APPLY_URL || 'mailto:info@algotrade.hr?subject=AlgoTrade%202027%20application';
+  } else a.hidden = true;
+}
+$$('[data-apply-note]').forEach((el) => {
+  if (state === 'open') el.textContent = 'Applications are open until 1 March';
+  if (state === 'closed') el.textContent = 'Applications are closed';
+});
+
+/* One plain sentence instead of a clock. Days are counted in Zagreb time. */
+const days = (to) => {
+  const today = new Date(now.toLocaleDateString('en-CA', { timeZone: 'Europe/Zagreb' }));
+  return Math.round((new Date(to) - today) / 864e5);
+};
+const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
+$('[data-countdown]').textContent =
+  state === 'soon' ? `Applications open ${inDays(days('2027-01-11'))}`
+  : state === 'open' ? `Applications close ${inDays(days('2027-03-01'))}`
+  : 'Applications are closed';
+if (state !== 'soon') $('[data-notify-note]').hidden = true;

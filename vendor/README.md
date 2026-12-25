@@ -1,0 +1,19 @@
+# Copied from algotrade.hr
+
+| File | Original | Changes |
+| --- | --- | --- |
+| `black-hole.js` | `_astro/mount.BWskmxo8.js` | below |
+| `well.js` | `_astro/well.DqC_bzys.js` | 50 spokes instead of 40 or 24, so they become the calendar's 25 columns |
+| `params.js` | `_astro/params.DrGybx7U.js` | none |
+| `market-book.js` | order book script, `MarketBook…DyAxZsyh.js` | none |
+| `landing.js` | new | where the candles land |
+
+Changes in `black-hole.js`:
+
+- One canvas pixel per pixel of the poster artwork (331 across at 1920), without smoothing
+- Output snapped to the artwork's greys and `#fc5837`; no film grain
+- Disk in greys, torn into strokes, with a few orange ones. It was orange to white
+- Rising candles light grey instead of blue
+- Funnel lines one pixel wide and a little stronger
+- After the funnel, spokes straighten into columns, rings into levels, and 25 candles fly to their dates
+- The tuning panel is removed
