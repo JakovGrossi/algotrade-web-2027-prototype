@@ -8,11 +8,15 @@
 | `market-book.js` | order book script, `MarketBook…DyAxZsyh.js` | none |
 | `landing.js` | new | where the candles land |
 
-Changes in `black-hole.js` (the look of the hole and the funnel is the original one):
+Changes in `black-hole.js`:
 
-- Candles orange and light grey instead of orange and blue
+- One canvas pixel per pixel of the poster artwork (331 across at 1920), without smoothing
+- Output snapped to the artwork's greys and `#fc5837`; no film grain
+- Disk in greys, torn into strokes, with a few orange ones. It was orange to white
+- Rising candles light grey instead of blue
+- Funnel lines one pixel wide and a little stronger
 - After the funnel, spokes straighten into columns, rings into levels, and 25 candles fly to their dates
-- Landed candles are flat orange or white with wicks in the same colour; the columns fade once they stand
-- The hole hangs above the title and comes to the middle of the screen on the way in (`LAND.lift`)
-- Fonts load from `assets/fonts` (Poppins, SIL Open Font License)
+- The hole hangs centred above the title and comes to the middle of the screen on the way in (`LAND.lift`)
+- Landed wicks take the colour of their body; the columns fade once the candles stand
+- The logo is the team's own (`js/mark.js`), stands where the page has it and is bent by the hole all the time: `LAND.place`, `LAND.drift`, `uBend`. It is drawn in the screen's pixels, everything else in cells
 - The tuning panel is removed

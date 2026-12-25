@@ -1,5 +1,6 @@
 import { LAND, CELL } from '../vendor/landing.js';
 import { layout, toClip, drawStill, WEEKS } from './calendar.js';
+import { MARK } from './mark.js';
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const root = document.documentElement, clamp = (x) => Math.min(Math.max(x, 0), 1);
@@ -23,6 +24,11 @@ function measure() {
   screenH = stage.clientHeight;
   const w = Math.ceil(vw / cell), h = Math.ceil(screenH / cell);
   host.style.width = `${w * cell}px`; host.style.height = `${h * cell}px`;
+  // The scene draws the logo, exactly where the page would have it.
+  const at = $('h1 img', intro).getBoundingClientRect(), top = intro.getBoundingClientRect();
+  // A little higher, because its lower edge swings, and with room to swing on a narrow screen.
+  const wide = Math.min(at.width, vw * 0.86);
+  LAND.mark = { x: (at.left - top.left + at.width / 2) / (w * cell), low: (at.bottom - top.top - wide * 0.03) / (h * cell), w: wide / (w * cell), h: at.height * wide / at.width / (h * cell) };
 
   const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
   const plan = layout({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell);
@@ -51,7 +57,7 @@ function follow() {
   const fall = clamp(y / FALL), hand = clamp((y - FALL) / HAND), land = clamp((y - FALL - HAND) / SETTLE);
   LAND.target = land;
   scene?.hero.setScroll(fall, { handoff: hand, handoffScreens: HAND, fallScreens: FALL });
-  const out = clamp(fall / 0.45), shown = clamp((land - 0.55) / 0.35);
+  const out = clamp(fall / 0.09), shown = clamp((land - 0.55) / 0.35);
   intro.style.opacity = 1 - out; intro.inert = out > 0.6;
   dates.style.opacity = shown;
 }
@@ -68,11 +74,16 @@ async function open() {
   if (!live()) return;
   try {
     const { t: mountHero } = await import('../vendor/black-hole.js');
-    // The look is the original one. Only the place changes: the date and the button need room under the wordmark.
-    const wide = root.clientWidth >= 720 && innerWidth > innerHeight;
+    const wide = root.clientWidth >= 720 && innerWidth > innerHeight; // upright tablets get the phone layout
+    const tablet = !wide && root.clientWidth >= 720, low = innerHeight < 740;
     scene = mountHero(host, {
-      reducedMotion: false, allowSoftware: true, expose: true,
-      params: wide ? { fov: innerHeight < 740 ? 0.66 : 0.54, bhY: 0.5 } : { bhY: 0.42 },
+      debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true, wordmarkSvg: MARK,
+      params: {
+        sublines: false, textGlow: 0, textD: 30, fallTextFrom: 0.2, fallTextTo: 0.5, logoW: 0.5,
+        bhX: 0, bhY: low ? 0.46 : wide ? 0.4 : 0.36, fov: wide ? (low ? 0.52 : 0.4) : tablet ? 0.5 : 0.6, heroEl: 11, roll: -7,
+        dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
+        introDur: 4,
+      },
     });
     const { ok } = await scene.hero.ready;
     if (!ok) goStill();
@@ -83,7 +94,7 @@ async function open() {
 addEventListener('scroll', follow, { passive: true });
 new ResizeObserver(() => { measure(); scene?.hero.resize(); follow(); }).observe(stage);
 calm.addEventListener('change', () => { if (calm.matches && live()) goStill(); });
-document.fonts?.ready.then(() => { measure(); follow(); });
+document.fonts?.ready.then(() => { measure(); scene?.hero.resize(); follow(); });
 open().then(follow);
 
 /* ---- links into the page -------------------------------------------------- */
@@ -125,6 +136,7 @@ for (const a of $$('[data-apply]')) {
   } else a.hidden = true;
 }
 $$('[data-apply-note]').forEach((el) => {
+  el.hidden = state === 'soon';
   if (state === 'open') el.textContent = 'Applications are open until 1 March';
   if (state === 'closed') el.textContent = 'Applications are closed';
 });

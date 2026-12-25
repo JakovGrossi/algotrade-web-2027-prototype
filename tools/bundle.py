@@ -3,7 +3,7 @@ Run from the project folder after changing anything in js/ or vendor/:  python t
 import re
 
 ORDER = ['vendor/landing.js', 'vendor/well.js', 'vendor/params.js', 'vendor/black-hole.js',
-         'js/calendar.js', 'js/main.js', 'vendor/market-book.js']
+         'js/calendar.js', 'js/mark.js', 'js/main.js', 'vendor/market-book.js']
 name = lambda path: path.rsplit('/', 1)[-1]
 pairs = lambda text, flip: ', '.join(
     (f'{b}: {a}' if flip else f'{a}: {b}') for a, b in
@@ -22,3 +22,11 @@ for path in ORDER:
     out += [f'\n// ---- {path}', f'$parts["{name(path)}"] = (() => {{', src.rstrip(), *ret, '})();']
 out.append('})();\n')
 open('js/site.bundle.js', 'w', encoding='utf8', newline='\n').write('\n'.join(out))
+
+# The addresses of the script and the stylesheet change with their contents, so browsers never show an old copy.
+import hashlib
+page = open('index.html', encoding='utf8').read()
+for path in ('css/site.css', 'js/site.bundle.js'):
+    mark = hashlib.sha256(open(path, 'rb').read().replace(b'\r\n', b'\n')).hexdigest()[:8]
+    page = re.sub(re.escape(path) + r'(\?v=\w+)?"', f'{path}?v={mark}"', page)
+open('index.html', 'w', encoding='utf8', newline='\n').write(page)
