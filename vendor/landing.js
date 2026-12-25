@@ -12,13 +12,16 @@ export const CELL = {
   },
 };
 
-const NOWHERE = { k: -1, l: 0, body: [0, 0, 0, 0, 0, 0], wick: [0, 0, 0, 0] };
+const NOWHERE = { k: -1, l: 0, body: [0, 0, 0, 0, 0, 0], wick: [0, 0, 0, 0, 0] };
 const FIRST = 8; // the outermost candle that is fully drawn
 
 export const LAND = {
   target: 0, now: 0, mesh: 0,
   plot: [-1, -1, 1, 1], cols: [18, 0.5], items: [], ringMax: 19,
-  clock: 0, last: null,
+  clock: 0, last: null, fall: 0,
+
+  /** The hole hangs above the title; on the way in it comes to the middle, where the funnel opens. */
+  lift() { return 1 - ease(this.fall / 0.8); },
 
   /** Takes the scene's time, returns the funnel's: it stops flowing while candles land. */
   tick(time) {
@@ -41,7 +44,7 @@ export const LAND = {
     const it = this.items[k];
     if (!it) return NOWHERE;
     const l = ease((this.now - 0.15 - 0.3 * (k / this.items.length)) / 0.55);
-    return { k, l, body: [it.x, it.bottom, it.top, it.half, l, it.tint], wick: [it.x, it.low, it.high, l] };
+    return { k, l, body: [it.x, it.bottom, it.top, it.half, l, it.tint], wick: [it.x, it.low, it.high, l, it.tint] };
   },
   alpha(a, to) {
     return to.k >= 0 ? a + (1 - a) * to.l : a * (1 - ease(this.now / 0.5));

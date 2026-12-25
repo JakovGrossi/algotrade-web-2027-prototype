@@ -16,4 +16,6 @@ Changes in `black-hole.js`:
 - Rising candles light grey instead of blue
 - Funnel lines one pixel wide and a little stronger
 - After the funnel, spokes straighten into columns, rings into levels, and 25 candles fly to their dates
+- The hole hangs centred above the title and comes to the middle of the screen on the way in (`LAND.lift`)
+- Landed wicks take the colour of their body; the columns fade once the candles stand
 - The tuning panel is removed

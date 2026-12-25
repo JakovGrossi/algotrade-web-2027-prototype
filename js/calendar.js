@@ -3,10 +3,12 @@
    and the still version. */
 export const WEEKS = 18, DAYS = 7;
 
-const GREY = 0, WHITE = 1, ORANGE = 2;
-const CLOSE = [21, 17, 25, 30, 26, 33, 28, 39, 35, 47, 42, 48, 44, 51, 56, 50, 58, 54, 61, 57, 65, 72, 68, 84, 97];
-const KEY = { 0: ORANGE, 7: ORANGE, 9: ORANGE, 18: WHITE, 19: WHITE, 20: WHITE, 21: WHITE, 22: WHITE, 23: ORANGE, 24: ORANGE };
-const WICK = [3, 2, 4, 2, 5, 2, 3, 4, 2, 3, 5, 2, 3, 4, 2, 5, 3, 2, 4, 3, 2, 5, 3, 3, 2];
+const WHITE = 1, ORANGE = 2;
+// A rising candle is orange, like the arrow in the logo; a falling one is white.
+const OPEN = 6;
+const CLOSE = [19, 11, 26, 35, 24, 31, 20, 36, 28, 45, 54, 42, 34, 47, 40, 56, 67, 58, 46, 62, 74, 63, 71, 83, 97];
+const UPPER = [3, 5, 4, 7, 3, 6, 2, 5, 3, 3, 6, 4, 3, 7, 2, 4, 6, 3, 4, 5, 6, 3, 7, 4, 2];
+const LOWER = [4, 3, 6, 3, 5, 2, 6, 4, 5, 4, 2, 3, 7, 3, 5, 3, 2, 6, 7, 3, 4, 6, 3, 5, 4];
 
 const oddBelow = (n) => { const f = Math.max(1, Math.floor(n)); return f % 2 ? f : f - 1; };
 
@@ -20,15 +22,16 @@ export function layout(rect, cell) {
   const total = week * WEEKS + day * DAYS;
   const y = (v) => base - Math.round((v / 100) * (height - 2));
   const columns = CLOSE.map((close, i) => {
-    const open = i ? CLOSE[i - 1] : 11, daily = i >= WEEKS, span = daily ? day : week;
+    const open = i ? CLOSE[i - 1] : OPEN, daily = i >= WEEKS, span = daily ? day : week;
     const x0 = left + (daily ? week * WEEKS + (i - WEEKS) * day : i * week);
-    const body = oddBelow(span * (daily ? 0.5 : 0.62)), x = x0 + 1 + Math.floor((span - 1 - body) / 2);
+    // never wider than the shortest bodies are tall
+    const body = oddBelow(Math.min(span * (daily ? 0.44 : 0.8), height * 0.1)), x = x0 + 1 + Math.floor((span - 1 - body) / 2);
     const hi = Math.max(open, close), lo = Math.min(open, close);
     const wick = body > 1; // at one pixel wide a wick would only lengthen the body
     return {
-      column: x0, span, x, body, tint: KEY[i] ?? GREY,
+      column: x0, span, x, body, tint: close > open ? ORANGE : WHITE,
       top: y(hi), bottom: Math.max(y(lo), y(hi) + 1),
-      high: y(wick ? Math.min(100, hi + WICK[i]) : hi), low: Math.min(base, y(wick ? lo - WICK[(i + 5) % 25] : lo)),
+      high: y(wick ? Math.min(100, hi + UPPER[i]) : hi), low: Math.min(base, y(wick ? lo - LOWER[i] : lo)),
     };
   });
   return { left, top, base, week, day, total, height, columns };
@@ -54,13 +57,11 @@ export function drawStill(canvas, plan) {
   const g = canvas.getContext('2d'), dx = -plan.left, dy = -plan.top;
   g.fillStyle = '#404040';
   // dotted, every other pixel
-  for (const x of [...plan.columns.map((c) => c.column + dx), plan.total]) for (let y = 0; y < plan.height; y += 2) g.fillRect(x, y, 1, 1);
   for (const r of [3, 7, 11, 15, 19]) for (let x = 0; x < plan.total; x += 2) g.fillRect(x, plan.height - (plan.height * r) / 19, 1, 1);
   g.fillStyle = '#808080'; g.fillRect(0, plan.height, plan.total + 1, 1);
   for (const c of plan.columns) {
-    g.fillStyle = '#b3b3b3';
+    g.fillStyle = c.tint === ORANGE ? '#fc5837' : '#f2f2f2';
     g.fillRect(c.x + (c.body - 1) / 2 + dx, c.high + dy, 1, c.low - c.high);
-    g.fillStyle = ['#666666', '#f2f2f2', '#fc5837'][c.tint];
     g.fillRect(c.x + dx, c.top + dy, c.body, c.bottom - c.top);
   }
 }

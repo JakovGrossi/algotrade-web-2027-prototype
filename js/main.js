@@ -69,12 +69,12 @@ async function open() {
   try {
     const { t: mountHero } = await import('../vendor/black-hole.js');
     const wide = root.clientWidth >= 720 && innerWidth > innerHeight; // upright tablets get the phone layout
-    const tablet = !wide && root.clientWidth >= 720;
+    const tablet = !wide && root.clientWidth >= 720, low = innerHeight < 740;
     scene = mountHero(host, {
       debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true,
       params: {
         textOn: false, sublines: false, logoW: 0.5,
-        bhX: wide ? 0.5 : 0.1, bhY: tablet ? 0.2 : 0.06, fov: wide ? 0.36 : tablet ? 0.5 : 0.42, heroEl: 14, roll: -16,
+        bhX: 0, bhY: low ? 0.46 : wide ? 0.4 : 0.36, fov: wide ? (low ? 0.52 : 0.4) : tablet ? 0.5 : 0.6, heroEl: 11, roll: -7,
         dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
         introDur: 4,
       },
