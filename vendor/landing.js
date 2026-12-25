@@ -4,12 +4,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
 const ease = (x) => { const t = clamp(x); return t * t * t * (t * (t * 6 - 15) + 10); };
 
 export const CELL = {
-  size: 4,
-  // The canvas has one pixel per cell of the artwork. The scene is drawn at twice that.
-  fit(w, h) {
-    const bw = Math.max(16, Math.round(w / this.size)), bh = Math.max(16, Math.round(h / this.size));
-    return { bw, bh, w: bw * 2, h: bh * 2 };
-  },
+  size: 4, // side of one pixel of the calendar, in CSS px
 };
 
 const NOWHERE = { k: -1, l: 0, body: [0, 0, 0, 0, 0, 0], wick: [0, 0, 0, 0, 0] };

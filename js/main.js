@@ -68,16 +68,11 @@ async function open() {
   if (!live()) return;
   try {
     const { t: mountHero } = await import('../vendor/black-hole.js');
-    const wide = root.clientWidth >= 720 && innerWidth > innerHeight; // upright tablets get the phone layout
-    const tablet = !wide && root.clientWidth >= 720, low = innerHeight < 740;
+    // The look is the original one. Only the place changes: the date and the button need room under the wordmark.
+    const wide = root.clientWidth >= 720 && innerWidth > innerHeight;
     scene = mountHero(host, {
-      debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true,
-      params: {
-        textOn: false, sublines: false, logoW: 0.5,
-        bhX: 0, bhY: low ? 0.46 : wide ? 0.4 : 0.36, fov: wide ? (low ? 0.52 : 0.4) : tablet ? 0.5 : 0.6, heroEl: 11, roll: -7,
-        dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
-        introDur: 4,
-      },
+      reducedMotion: false, allowSoftware: true, expose: true,
+      params: wide ? { fov: innerHeight < 740 ? 0.66 : 0.54, bhY: 0.5 } : { bhY: 0.42 },
     });
     const { ok } = await scene.hero.ready;
     if (!ok) goStill();
@@ -134,16 +129,24 @@ $$('[data-apply-note]').forEach((el) => {
   if (state === 'closed') el.textContent = 'Applications are closed';
 });
 
-/* One plain sentence instead of a clock. Days are counted in Zagreb time. */
+/* Days are counted in Zagreb time. */
 const days = (to) => {
   const today = new Date(now.toLocaleDateString('en-CA', { timeZone: 'Europe/Zagreb' }));
   return Math.round((new Date(to) - today) / 864e5);
 };
-const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
-$('[data-countdown]').textContent =
-  state === 'soon' ? `Applications open ${inDays(days('2027-01-11'))}`
-  : state === 'open' ? `Applications close ${inDays(days('2027-03-01'))}`
-  : 'Applications are closed';
+const until = state === 'soon' ? OPENS : CLOSES, clock = $('[data-clock]'), started = Date.now();
+$('[data-countdown]').textContent = state === 'soon' ? 'Applications open in' : state === 'open' ? 'Applications close in' : 'Applications are closed';
+function count() {
+  const s = Math.floor((until - now - (Date.now() - started)) / 1000);
+  if (s < 0) { location.reload(); return; } // the button and the text change at that moment
+  [['d', Math.floor(s / 86400)], ['h', Math.floor(s / 3600) % 24], ['m', Math.floor(s / 60) % 60], ['s', s % 60]].forEach(([k, n], i) => {
+    const el = $(`[data-${k}]`, clock);
+    el.textContent = i ? String(n).padStart(2, '0') : n;
+    el.nextElementSibling.textContent = ['day', 'hour', 'minute', 'second'][i] + (n === 1 ? '' : 's');
+  });
+  setTimeout(count, 1000 - ((Date.now() - started) % 1000));
+}
+if (state !== 'closed') { clock.hidden = false; count(); }
 if (state !== 'soon') $('[data-notify-note]').hidden = true;
 
 /* The candle we are in now: a week until 16 May, then a day. */
