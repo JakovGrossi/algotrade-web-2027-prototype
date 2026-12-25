@@ -973,7 +973,15 @@ function measure() {
   const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
   const plan = layout({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell);
   const nudge = plan.left * cell - (box.left - from.left); // whole cells against the text column
-  plan.columns.forEach((c, i) => dates.style.setProperty(`--c${i}`, `${(c.x + c.body / 2 - plan.left) * cell + nudge}px`));
+  const middle = (c) => (c.x + c.body / 2 - plan.left) * cell + nudge;
+  plan.columns.forEach((c, i) => {
+    // the "Today" label (60 px wide) stands above every candle it would cover, on a stem down to its own
+    const label = Math.max(30, middle(c));
+    const top = Math.min(c.high, ...plan.columns.filter((o) => Math.abs(middle(o) - label) < 30 + o.body * cell / 2).map((o) => o.high));
+    dates.style.setProperty(`--c${i}`, `${middle(c)}px`);
+    dates.style.setProperty(`--h${i}`, `${(top - 1) * cell - (box.top - from.top)}px`);
+    dates.style.setProperty(`--stem${i}`, `${(c.high - top + 1) * cell}px`);
+  });
   dates.style.setProperty('--days', `${plan.week * WEEKS * cell + nudge}px`);
   dates.style.setProperty('--day', `${plan.day * cell}px`);
   if (live()) Object.assign(LAND, toClip(plan, w, h));
@@ -1006,18 +1014,20 @@ async function open() {
   if (!live()) return;
   try {
     const { t: mountHero } = $parts["black-hole.js"];
-    const wide = root.clientWidth >= 720;
+    const wide = root.clientWidth >= 720 && innerWidth > innerHeight; // upright tablets get the phone layout
+    const tablet = !wide && root.clientWidth >= 720;
     scene = mountHero(host, {
       debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true,
       params: {
         textOn: false, sublines: false, logoW: 0.5,
-        bhX: wide ? 0.5 : 0.1, bhY: 0.06, fov: wide ? 0.36 : 0.42, heroEl: 14, roll: -16,
+        bhX: wide ? 0.5 : 0.1, bhY: tablet ? 0.2 : 0.06, fov: wide ? 0.36 : tablet ? 0.5 : 0.42, heroEl: 14, roll: -16,
         dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
         introDur: 4,
       },
     });
     const { ok } = await scene.hero.ready;
     if (!ok) goStill();
+    else if (scrollY > screenH * 0.2) scene.hero.skipIntro(); // opened further down, e.g. at #dates
   } catch (e) { console.warn('[scene] still version', e); goStill(); }
 }
 
@@ -1045,7 +1055,9 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu
 /* ---- applications: what the main button does today ------------------------- */
 const OPENS = new Date('2027-01-11T00:00:00+01:00'), CLOSES = new Date('2027-03-02T00:00:00+01:00');
 const APPLY_URL = ''; // put the application form here before 11 January
-const now = new Date(), state = now < OPENS ? 'soon' : now < CLOSES ? 'open' : 'closed';
+// ?today=2027-03-10 shows the page as it will be on that day
+const asked = new URLSearchParams(location.search).get('today');
+const now = /^\d{4}-\d\d-\d\d$/.test(asked) ? new Date(`${asked}T12:00:00+01:00`) : new Date(), state = now < OPENS ? 'soon' : now < CLOSES ? 'open' : 'closed';
 
 const ICS = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AlgoTrade//2027//EN', 'BEGIN:VEVENT',
   'UID:applications-open-2027@algotrade.hr', 'DTSTAMP:20261225T000000Z',
@@ -1079,6 +1091,35 @@ $('[data-countdown]').textContent =
   : state === 'open' ? `Applications close ${inDays(days('2027-03-01'))}`
   : 'Applications are closed';
 if (state !== 'soon') $('[data-notify-note]').hidden = true;
+
+/* The candle we are in now: a week until 16 May, then a day. */
+const since = -days('2027-01-11'), current = since < WEEKS * 7 ? Math.floor(since / 7) : WEEKS + since - WEEKS * 7;
+if (current >= 0 && current < 25) {
+  const tag = $('[data-today]');
+  tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`);
+  tag.hidden = false;
+}
+
+/* ---- where we are, in the menu --------------------------------------------- */
+const sections = $$('main > section'), links = $$('nav a[href^="#"]');
+let here = null, queued = false;
+function locate() {
+  queued = false;
+  const line = innerHeight * 0.45;
+  let id = '';
+  if (track.getBoundingClientRect().bottom > line) {
+    if (live() ? LAND.target > 0.55 : dates.getBoundingClientRect().top < line) id = 'dates';
+  } else if (scrollY + innerHeight > root.scrollHeight - 4) id = sections.at(-1).id;
+  else id = sections.findLast((s) => s.getBoundingClientRect().top <= line)?.id ?? '';
+  if (id === here) return;
+  here = id;
+  for (const a of links) {
+    if (a.getAttribute('href') === `#${id}`) a.setAttribute('aria-current', 'location');
+    else a.removeAttribute('aria-current');
+  }
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(locate); } }, { passive: true });
+locate();
 })();
 
 // ---- vendor/market-book.js
