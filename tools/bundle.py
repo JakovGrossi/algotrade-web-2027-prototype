@@ -3,7 +3,7 @@ Run from the project folder after changing anything in js/ or vendor/:  python t
 import re
 
 ORDER = ['vendor/landing.js', 'vendor/well.js', 'vendor/params.js', 'vendor/black-hole.js',
-         'js/calendar.js', 'js/mark.js', 'js/main.js', 'vendor/market-book.js']
+         'js/calendar.js', 'js/mark.js', 'js/main.js', 'js/motion.js', 'vendor/market-book.js']
 name = lambda path: path.rsplit('/', 1)[-1]
 pairs = lambda text, flip: ', '.join(
     (f'{b}: {a}' if flip else f'{a}: {b}') for a, b in

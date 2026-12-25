@@ -17,9 +17,10 @@ export const CELL = {
 
 const NOWHERE = { k: -1, l: 0, body: [0, 0, 0, 0, 0, 0], wick: [0, 0, 0, 0, 0] };
 const FIRST = 8; // the outermost candle that is fully drawn
+const SWALLOW = 0.62, FLIGHT = 0.5; // shares of the landing
 
 export const LAND = {
-  target: 0, now: 0, mesh: 0,
+  target: 0, now: 0,
   plot: [-1, -1, 1, 1], cols: [18, 0.5], items: [], ringMax: 19,
   clock: 0, last: null, fall: 0,
 
@@ -44,23 +45,23 @@ export const LAND = {
     this.now += (this.target - this.now) * (1 - Math.exp(-dt / 0.09));
     if (Math.abs(this.target - this.now) < 1e-4) this.now = this.target;
     this.clock += dt * (1 - ease(this.now / 0.15));
-    this.mesh = ease(this.now / 0.8);
     return this.clock;
   },
-  /** Brings the spokes to rest on whole columns. */
-  turn(raw) {
-    return raw + (Math.round(raw) - raw) * ease((this.now - 0.15) / 0.5);
-  },
+  /** The hole swallows the funnel's grid from the edge inwards: the radius that is still there. */
+  edge(outer) { return outer * (1 - clamp(this.now / SWALLOW)) + 0.4 * clamp(this.now / SWALLOW); },
+  open() { return this.now < SWALLOW; },
+  /** The chart's paper is ruled from left to right, under the candles as they land. */
+  ruled() { return this.plot[0] + (this.plot[2] - this.plot[0] + 0.04) * ease((this.now - 0.3) / 0.6); },
   /** The place of the candle in this slot of the spiral, if it has one. */
   of(slot) {
     if (this.now <= 0) return NOWHERE;
     const n = Math.floor(slot) - FIRST, k = n >= 0 && n % 2 === 0 ? n / 2 : -1;
     const it = this.items[k];
     if (!it) return NOWHERE;
-    const l = ease((this.now - 0.15 - 0.3 * (k / this.items.length)) / 0.55);
+    const l = ease((this.now - 0.04 - 0.4 * (k / this.items.length)) / FLIGHT) // let go as the edge of the grid passes it;
     return { k, l, body: [it.x, it.bottom, it.top, it.half, l, it.tint], wick: [it.x, it.low, it.high, l, it.tint] };
   },
-  alpha(a, to) {
-    return to.k >= 0 ? a + (1 - a) * to.l : a * (1 - ease(this.now / 0.5));
-  },
+  alpha(a, to) { return to.k >= 0 ? a + (1 - a) * Math.min(1, to.l * 4) : a; },
+  /** Candles without a date go down with the grid. */
+  size(slot, to) { return to.k >= 0 || this.now <= 0 ? 1 : 1 - ease((this.now - 0.005 * slot) / 0.14); },
 };

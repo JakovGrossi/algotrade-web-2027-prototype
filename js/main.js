@@ -10,7 +10,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const track = $('[data-track]'), stage = $('[data-stage]'), host = $('[data-host]');
 const intro = $('[data-intro]'), dates = $('[data-dates]'), plot = $('[data-plot]'), still = $('[data-still]');
 // Screens of scroll: into the hole, funnel, landing, then the calendar stands for a moment.
-const SETTLE = 0.65, HOLD = 0.35, LOGO = 190.97624 / 34.164425;
+const SETTLE = 1.05, HOLD = 0.35, LOGO = 190.97624 / 34.164425;
 let FALL = 0.86, HAND = 0.66; // the original's scroll lengths, in screens
 let scene = null, screenH = 0;
 
@@ -20,7 +20,7 @@ const live = () => root.classList.contains('is-live');
    The date and the button hang under the logo; the view widens only if they would not fit. */
 function frame(vw) {
   const compact = vw < 720, size = LAND.sizes[compact ? 'compact' : 'wide'], logoH = size.logo / LOGO, above = 0.19; // the disk over the hole
-  const text = $('.intro__under', intro).offsetHeight, bar = $('.bar').offsetHeight, foot = compact ? 32 : 24, gap = clamp(screenH * 0.03, 14, 30);
+  const text = $('.intro__under', intro).offsetHeight, bar = $('.bar').offsetHeight, foot = compact ? 32 : 24, gap = clamp(screenH * 0.062, 28, 64);
   const room = screenH - bar - foot - gap - text;
   const unit = Math.min(screenH / 2 / 0.42, vw / (size.logo * 1.1), room / (above + size.top + logoH));
   const y = bar + (room - unit * (above + size.top + logoH)) * 0.5 + unit * above;
@@ -69,7 +69,7 @@ function follow() {
   LAND.target = land;
   scene?.hero.setScroll(fall, { handoff: hand, handoffScreens: HAND, fallScreens: FALL });
   // The lines under the logo stand on its plane: they grow and go with it.
-  const out = clamp((fall - 0.3) / 0.3), shown = clamp((land - 0.55) / 0.35), { y: hole } = LAND.frame;
+  const out = clamp((fall - 0.3) / 0.3), shown = clamp((land - 0.62) / 0.3), { y: hole } = LAND.frame;
   intro.style.setProperty('--grow', 46 / (30 * 0.35 ** fall + 16)); intro.style.setProperty('--sink', `${(screenH / 2 - hole) * (1 - LAND.liftAt(fall))}px`);
   intro.style.opacity = 1 - out * out * (3 - 2 * out); intro.inert = fall > 0.3;
   dates.style.opacity = shown;
