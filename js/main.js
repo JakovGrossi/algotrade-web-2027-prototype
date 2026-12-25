@@ -159,7 +159,7 @@ const sections = $$('main > section'), links = $$('nav a[href^="#"]');
 let here = null, queued = false;
 function locate() {
   queued = false;
-  const line = innerHeight * 0.45;
+  const line = Math.min(innerHeight * 0.45, 300);
   let id = '';
   if (track.getBoundingClientRect().bottom > line) {
     if (live() ? LAND.target > 0.55 : dates.getBoundingClientRect().top < line) id = 'dates';

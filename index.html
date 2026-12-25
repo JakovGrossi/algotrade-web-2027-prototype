@@ -31,21 +31,23 @@
     <nav aria-label="Sections">
       <a href="#dates">Dates</a>
       <a href="#about">About</a>
+      <a href="#prizes">Prizes</a>
       <a href="#taking-part">Taking part</a>
       <a href="#partners">Partners</a>
       <a href="#venue">Venue</a>
-      <a href="#contact">Contact</a>
       <a href="#questions">Questions</a>
+      <a href="#contact">Contact</a>
     </nav>
   </details>
   <nav class="bar__nav" aria-label="Sections">
       <a href="#dates">Dates</a>
       <a href="#about">About</a>
+      <a href="#prizes">Prizes</a>
       <a href="#taking-part">Taking part</a>
       <a href="#partners">Partners</a>
       <a href="#venue">Venue</a>
-      <a href="#contact">Contact</a>
       <a href="#questions">Questions</a>
+      <a href="#contact">Contact</a>
   </nav>
   <a class="btn btn--small" data-apply href="mailto:info@algotrade.hr">Remind me</a>
 </header>
@@ -93,61 +95,82 @@
     </div>
   </div>
 
-  <section class="wrap about" id="about" aria-labelledby="about-title">
-    <h2 class="statement" id="about-title">Every year we build a new synthetic market. For 24 hours, 300 students write the algorithms that trade on it.</h2>
-    <div class="about__text">
-      <p>AlgoTrade brings future quants and developers to Zagreb to show what they can do in front of the companies that hire them. In 2026 we received more than 1,000 applications for 300 places.</p>
-    </div>
-    <div class="about__text">
-      <h3>Organised by EESTEC LC Zagreb</h3>
-      <p>Since 2007 we have been where students of electrical engineering, computing and other technical fields turn what they learn in the lecture hall into skills they can use. We have more than 100 active members, based at the Faculty of Electrical Engineering and Computing (FER) and faculties across the city.</p>
-      <a class="about__logo" href="https://eestec.hr"><img src="assets/brand/eestec-white.svg" alt="EESTEC LC Zagreb" width="138" height="80" loading="lazy"></a>
-    </div>
-  </section>
+  <section class="about" id="about" aria-labelledby="about-title">
+    <h2 class="wrap statement" id="about-title">Every year we build a new synthetic market. For 24 hours, 300 students write the algorithms that trade on it.</h2>
 
-  <section class="wrap part" id="taking-part" aria-labelledby="part-title">
-    <h2 id="part-title">Taking part</h2>
-    <dl>
-      <div><dt>Who can enter</dt><dd>Students. We will publish the exact criteria on this page with the 2027 rules.</dd></div>
-      <div><dt>Teams</dt><dd>Three or four people.</dd></div>
-      <div><dt>Without a full team</dt><dd>Apply alone or as a pair, and we will match you with others.</dd></div>
-      <div><dt>Lectures</dt><dd>Online from 17 to 21 May, open to everyone, even if you do not compete.</dd></div>
-      <div><dt>Hackathon</dt><dd>In person in Zagreb. You cannot compete online.</dd></div>
-      <div><dt>Accommodation</dt><dd>Not announced yet. The details will be on this page.</dd></div>
-      <div><dt>Travel</dt><dd>We do not cover travel or visa costs.</dd></div>
-      <div><dt>AI tools</dt><dd>Allowed, including generative AI.</dd></div>
-      <div><dt>What to bring</dt><dd>Laptop and peripherals, passport or ID, an ethernet cable shorter than 5&nbsp;m, and things for a sleepover.</dd></div>
-    </dl>
+    <div class="market" id="market" role="group" aria-label="Order book you can trade on" data-market data-seed="book-1369">
+      <div class="market__chart" data-market-chart>
+        <canvas class="market__canvas" aria-hidden="true"></canvas>
+        <span class="market__quote market__quote--bid" data-market-bid></span>
+        <span class="market__quote market__quote--ask" data-market-ask></span>
+        <div class="market__probe" data-market-probe hidden><span data-market-probe-price></span> <span data-market-probe-depth></span></div>
+      </div>
+      <ol class="market__scale" aria-hidden="true">
+        <li style="--p:-50">99.50</li><li style="--p:-25">99.75</li><li style="--p:0">100.00</li><li style="--p:25">100.25</li><li style="--p:50">100.50</li>
+      </ol>
+      <div class="wrap market__foot">
+        <div class="market__act">
+          <button class="btn btn--white" type="button" data-market-order="sell" disabled>Sell</button>
+          <button class="btn" type="button" data-market-order="buy" disabled>Buy</button>
+        </div>
+        <div class="market__say">
+          <p>Try it. White is everyone waiting to buy, orange is everyone waiting to sell. Your order moves the price.</p>
+          <p class="market__ticket" data-market-ticket role="status">A market order takes the best prices first.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap split about__more">
+      <figure>
+        <img src="assets/photos/2026_DSC00282.webp" alt="Hundreds of participants working on laptops on the hackathon floor" width="1440" height="960" loading="lazy">
+        <figcaption>The trading floor in 2026</figcaption>
+      </figure>
+      <div class="prose">
+        <p class="lead">AlgoTrade brings future quants and developers to Zagreb to show what they can do in front of the companies that hire them.</p>
+        <p>In 2026 we received more than 1,000 applications for 300 places.</p>
+        <p>The hackathon is organised by EESTEC LC Zagreb. Since 2007 we have been where students of electrical engineering, computing and other technical fields turn what they learn in the lecture hall into skills they can use. We have more than 100 active members, based at the Faculty of Electrical Engineering and Computing (FER) and faculties across the city.</p>
+        <a class="about__logo" href="https://eestec.hr"><img src="assets/brand/eestec-white.svg" alt="EESTEC LC Zagreb" width="138" height="80" loading="lazy"></a>
+      </div>
+    </div>
   </section>
 
   <section class="wrap prizes" id="prizes" aria-labelledby="prizes-title">
-    <h2 id="prizes-title">€10,000 in prizes</h2>
-    <ol class="prizes__bar">
-      <li style="--share:5"><span>1st place</span> <b>€5,000</b></li>
-      <li style="--share:3"><span>2nd place</span> <b>€3,000</b></li>
-      <li style="--share:2"><span>3rd place</span> <b>€2,000</b></li>
+    <h2 id="prizes-title">€10,000 for the three best teams</h2>
+    <ol>
+      <li style="--k:5"><b>€5,000</b> <span>1st place</span></li>
+      <li style="--k:3"><b>€3,000</b> <span>2nd place</span></li>
+      <li style="--k:2"><b>€2,000</b> <span>3rd place</span></li>
     </ol>
   </section>
 
-  <section class="wrap partners" id="partners" aria-labelledby="partners-title">
-    <div class="partners__head">
+  <section class="wrap side" id="taking-part" aria-labelledby="part-title">
+    <h2 id="part-title">Taking part</h2>
+    <dl class="rows">
+      <div><dt>Team</dt><dd>Three or four people.</dd></div>
+      <div><dt>Lectures</dt><dd>17 to 21 May, online. Anyone can follow them, even without competing.</dd></div>
+      <div><dt>Hackathon</dt><dd>22 and 23 May, in person in Zagreb. You cannot compete online.</dd></div>
+      <div><dt>Tools</dt><dd>Use whatever you like, including generative AI.</dd></div>
+      <div><dt>Costs</dt><dd>Food and drinks at the venue are on us. Travel and visas are not covered.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap side partners" id="partners" aria-labelledby="partners-title">
+    <div class="side__head">
       <h2 id="partners-title">Partners</h2>
       <p>These companies backed AlgoTrade 2026. We will announce the 2027 partners here.</p>
       <a class="btn btn--line" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">Become a partner</a>
     </div>
-    <div class="tier tier--gold">
+    <div class="tiers">
       <h3>Gold</h3>
-      <ul>
+      <ul class="tier tier--gold">
         <li><a href="https://www.imc.com"><img src="assets/partners/imc.png" alt="IMC" width="368" height="68" style="--w:12.5rem" loading="lazy"></a></li>
         <li><a href="https://sig.com"><img src="assets/partners/susquehanna.png" alt="Susquehanna" width="358" height="31" style="--w:16.5rem" loading="lazy"></a></li>
         <li><a href="https://www.wintermute.com"><img src="assets/partners/wintermute.png" alt="Wintermute" width="334" height="37" style="--w:16rem" loading="lazy"></a></li>
         <li><a href="https://www.hudsonrivertrading.com"><img src="assets/partners/hrt.png" alt="Hudson River Trading" width="368" height="286" style="--w:7.5rem" loading="lazy"></a></li>
         <li><a href="https://www.farseer.com"><img class="mono" src="assets/partners/farseer.svg" alt="Farseer" width="168" height="40" style="--w:11.5rem" loading="lazy"></a></li>
       </ul>
-    </div>
-    <div class="tier tier--silver">
       <h3>Silver</h3>
-      <ul>
+      <ul class="tier">
         <li><a href="https://www.janestreet.com"><img src="assets/partners/jane-street.png" alt="Jane Street" width="292" height="109" style="--w:7rem" loading="lazy"></a></li>
         <li><a href="https://www.jumptrading.com"><img src="assets/partners/jump.png" alt="Jump Trading" width="279" height="122" style="--w:5.75rem" loading="lazy"></a></li>
         <li><a href="https://positive.ie"><img src="assets/partners/positive-equity.png" alt="Positive Equity" width="291" height="292" style="--w:4.5rem" loading="lazy"></a></li>
@@ -155,104 +178,71 @@
         <li><a href="https://www.citadel.com"><img src="assets/partners/citadel.png" alt="Citadel" width="281" height="34" style="--w:8.5rem" loading="lazy"></a></li>
         <li><a href="https://www.span.eu"><img src="assets/partners/span.png" alt="Span" width="304" height="54" style="--w:6.5rem" loading="lazy"></a></li>
       </ul>
-    </div>
-    <div class="tier tier--bronze">
       <h3>Bronze</h3>
-      <ul>
+      <ul class="tier tier--bronze">
         <li><a href="https://openit.hr"><img src="assets/partners/openit.png" alt="Openit" width="286" height="212" style="--w:4.75rem" loading="lazy"></a></li>
         <li><a href="https://telemach.hr"><img src="assets/partners/telemach.png" alt="Telemach" width="285" height="49" style="--w:6rem" loading="lazy"></a></li>
         <li><a href="https://prototype-3d.eu"><img src="assets/partners/prototype-3d.png" alt="Prototype 3D" width="292" height="66" style="--w:7rem" loading="lazy"></a></li>
         <li><a href="https://fer.unizg.hr"><img src="assets/partners/fer.png" alt="FER" width="282" height="119" style="--w:4.5rem" loading="lazy"></a></li>
       </ul>
-    </div>
-    <div class="tier tier--community">
       <h3>Community</h3>
       <p>Zonar Zagreb, City of Zagreb, Julius Meinl, Podravka, Encian, GameBoost, Grafing, XIXO, Slastičarnica Zagreb, Kanaan, Rauch, VM2, AriZona, Sana, Uber, Velis, AWT International, Coca-Cola, Dodo Pizza, Combis and EuroCompany</p>
     </div>
   </section>
 
-  <section class="venue" id="venue" aria-labelledby="venue-title">
-    <div class="wrap venue__text">
-      <h2 class="place" id="venue-title">Mozaik Event Centar</h2>
-      <div class="venue__facts">
-        <div>
-          <h3>Hackathon</h3>
-          <p>22 and 23 May, for 24 hours, with space to work, meet people and, if you must, sleep.</p>
-          <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=Mozaik%20Event%20Centar%2C%20Zagreb%2C%20Croatia">Open in Google Maps</a>
-        </div>
-        <div>
-          <h3>Accommodation and opening ceremony</h3>
-          <p>We have not announced the hotel or the opening venue yet.</p>
-        </div>
+  <section class="wrap venue" id="venue" aria-labelledby="venue-title">
+    <h2 id="venue-title">Where it happens</h2>
+    <div class="places">
+      <div class="place">
+        <img src="assets/photos/mozaik-air.webp" alt="Mozaik Event Centar seen from the air" width="720" height="480" loading="lazy">
+        <h3>Mozaik Event Centar</h3>
+        <p>You compete here for 24 hours, with space to work, meet people and, if you must, sleep.</p>
+        <a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=Mozaik%20Event%20Centar%2C%20Zagreb%2C%20Croatia">Open in Google Maps</a>
       </div>
-    </div>
-    <div class="venue__photos">
-      <img src="assets/photos/mozaik-air.webp" alt="Mozaik Event Centar seen from the air" width="720" height="480" loading="lazy">
-      <img src="assets/photos/mozaik-inside.webp" alt="The main hall at Mozaik Event Centar" width="720" height="540" loading="lazy">
+      <div class="place">
+        <img src="assets/photos/zonar-air.webp" alt="The Zonar hotel tower with the city of Zagreb behind it" width="1200" height="654" loading="lazy">
+        <h3>Zonar Zagreb</h3>
+        <p>Accommodation is planned at this hotel. We will publish places and prices once they are confirmed.</p>
+        <a class="link" href="https://www.maistra.com/properties/zonar-zagreb/">See the hotel</a>
+      </div>
     </div>
   </section>
 
   <section class="photos" id="photos" aria-labelledby="photos-title">
     <h2 class="wrap" id="photos-title">AlgoTrade 2026</h2>
-    <ul>
-      <li><img src="assets/photos/2026_DSC00282.webp" alt="Hundreds of participants working on laptops on the hackathon floor" width="1440" height="960" loading="lazy" style="object-position:50% 55%"></li>
-      <li><img src="assets/photos/2026_DSC00612.webp" alt="Two participants point at the live scoreboard on the big screen" width="1440" height="960" loading="lazy" style="object-position:70% 50%"></li>
-      <li><img src="assets/photos/2026_DSC00664.webp" alt="A participant points at price charts in the trading dashboard on a laptop" width="1440" height="960" loading="lazy" style="object-position:50% 55%"></li>
-      <li><img src="assets/photos/2026_DSC02314.webp" alt="The winning teams on stage with their prize cheques" width="1440" height="960" loading="lazy" style="object-position:50% 78%"></li>
+    <ul class="strip" tabindex="0" aria-label="Photos, scroll sideways">
+      <li><figure><img src="assets/photos/2026_DSC02314.webp" alt="The winning teams on stage with their prize cheques" width="1440" height="960" loading="lazy"><figcaption>The winners with their cheques</figcaption></figure></li>
+      <li><figure><img src="assets/photos/2026_DSC00612.webp" alt="Two participants point at the live scoreboard on the big screen" width="1440" height="960" loading="lazy"><figcaption>Checking the live scoreboard</figcaption></figure></li>
+      <li><figure><img src="assets/photos/2026_DSC00664.webp" alt="A participant points at price charts in the trading dashboard on a laptop" width="1440" height="960" loading="lazy"><figcaption>Reading the market</figcaption></figure></li>
     </ul>
   </section>
 
-  <section class="wrap notify" id="notify" aria-labelledby="notify-title">
-    <h2 class="statement" id="notify-title" data-countdown>Applications open on 11 January</h2>
-    <div class="notify__act">
-      <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
-      <p data-notify-note>This saves a reminder to your calendar. We do not ask for your email.</p>
-    </div>
-  </section>
-
-  <section class="market" id="market" aria-labelledby="market-title" data-market data-seed="book-1369">
-    <div class="wrap market__head">
-      <h2 id="market-title">Move the price yourself</h2>
-      <p>White is everyone waiting to buy, orange is everyone waiting to sell. Send a market order and watch it eat through the book.</p>
-    </div>
-    <div class="market__chart" data-market-chart>
-      <canvas class="market__canvas" aria-hidden="true"></canvas>
-      <span class="market__quote market__quote--bid" data-market-bid></span>
-      <span class="market__quote market__quote--ask" data-market-ask></span>
-      <div class="market__probe" data-market-probe hidden><span data-market-probe-price></span> <span data-market-probe-depth></span></div>
-    </div>
-    <ol class="market__scale" aria-hidden="true">
-      <li style="--p:-50">99.50</li><li style="--p:-25">99.75</li><li style="--p:0">100.00</li><li style="--p:25">100.25</li><li style="--p:50">100.50</li>
-    </ol>
-    <div class="wrap market__foot">
-      <button class="btn btn--white" type="button" data-market-order="sell" disabled>Sell</button>
-      <button class="btn" type="button" data-market-order="buy" disabled>Buy</button>
-      <p class="market__ticket" data-market-ticket role="status">A market order takes the best prices first.</p>
+  <section class="wrap side" id="questions" aria-labelledby="questions-title">
+    <h2 id="questions-title">Questions</h2>
+    <div class="questions">
+      <details><summary>When will I know if I am accepted?</summary><p>On 15 March 2027, two weeks after applications close.</p></details>
+      <details><summary>What should I bring?</summary><p>Your laptop and peripherals, a passport or ID, an ethernet cable shorter than 5&nbsp;m, and what you would take to a sleepover.</p></details>
+      <details><summary>What will there be to eat?</summary><p>Lunch, a light dinner, midnight pizza and a full breakfast, with energy drinks, coffee, tea, soda and water. The acceptance email comes with a form where you can tell us about dietary restrictions.</p></details>
+      <details><summary>Can I sleep at the venue?</summary><p>Yes, there will be beanbags and sofas.</p></details>
+      <details><summary>Can we talk to other teams?</summary><p>You can communicate with anyone at the event, as long as you do not get outside help. Our watchdogs walk around the room and check.</p></details>
+      <details><summary>Do I need a visa to enter Croatia?</summary><p>Check your government’s website. If you need one, we will send you a letter of invitation.</p></details>
     </div>
   </section>
 
   <section class="end" id="contact" aria-labelledby="contact-title">
-  <img class="end__vortex" src="assets/brand/vortex-end.png" alt="" width="187" height="187" loading="lazy">
-  <div class="wrap end__in">
-    <h2 id="contact-title">Write to us</h2>
-    <a class="end__mail" href="mailto:info@algotrade.hr">info@algotrade.hr</a>
-    <ul class="end__links">
-      <li><a class="link" href="https://discord.gg/9ptd4TJ9ba">Discord</a></li>
-      <li><a class="link" href="https://www.linkedin.com/company/algotrade-hackathon">LinkedIn</a></li>
-      <li><a class="link" href="https://www.instagram.com/algotrade_hackathon">Instagram</a></li>
-    </ul>
-  </div>
-  </section>
-
-  <section class="wrap questions" id="questions" aria-labelledby="questions-title">
-    <h2 id="questions-title">Other questions</h2>
-    <div class="questions__list">
-      <details><summary>When will I know if I am accepted?</summary><p>On 15 March 2027, two weeks after applications close.</p></details>
-      <details><summary>Do I need a visa to enter Croatia?</summary><p>Check your government’s website. If you need one, we will send you a letter of invitation.</p></details>
-      <details><summary>Can we talk to other teams?</summary><p>You can communicate with anyone at the event, as long as you do not get outside help. Our watchdogs walk around the room and check.</p></details>
-      <details><summary>Are food and drinks provided?</summary><p>Yes: lunch, a light dinner, midnight pizza and a full breakfast, with energy drinks, coffee, tea, soda and water.</p></details>
-      <details><summary>Will you cater for my diet?</summary><p>Yes. The acceptance email comes with a form that asks about dietary restrictions and shirt size.</p></details>
-      <details><summary>Can I sleep at the venue?</summary><p>Yes, there will be beanbags and sofas.</p></details>
+    <img class="end__vortex" src="assets/brand/vortex-end.png" alt="" width="187" height="187" loading="lazy">
+    <div class="wrap end__in">
+      <h2 class="statement" id="contact-title" data-countdown>Applications open on 11 January</h2>
+      <div class="end__act">
+        <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
+        <p data-notify-note>This saves a reminder to your calendar. We do not ask for your email.</p>
+      </div>
+      <p class="end__write">Anything else? Write to <a class="link" href="mailto:info@algotrade.hr">info@algotrade.hr</a></p>
+      <ul class="end__links">
+        <li><a class="link" href="https://discord.gg/9ptd4TJ9ba">Discord</a></li>
+        <li><a class="link" href="https://www.linkedin.com/company/algotrade-hackathon">LinkedIn</a></li>
+        <li><a class="link" href="https://www.instagram.com/algotrade_hackathon">Instagram</a></li>
+      </ul>
     </div>
   </section>
 </main>
