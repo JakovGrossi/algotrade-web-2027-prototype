@@ -150,7 +150,7 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .split--turned img { width: 100%; } .about__logo { margin-top: .5rem; } .about__logo img { width: 7rem; }
 
 /* written by tools/dither.py */
-:root { --dither-step: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABjCAYAAACmPEESAAAAqUlEQVR42u3WUQ6AIAwD0Jb737l+mZjp7IyCmMgfhtUXVBwlCSejwYzSAoZrjAuiQdktDpNaVrnOtwY6g8Yb6AxpAlzCAMO0CQyVjAkKlZrZsEtqWeU6/4KBzqDnDXQGVQ10Bj1vGJBgd9I+i5kMcAaMN9TPh8xgv03cN9B0B/Vz8k3Dn3AhwfYwuNqBvGmA+3cj+3f32weUO9J++1DvzLMht6CD4fDNWQCV4fKJkdiOTwAAAABJRU5ErkJggg==);
+:root { --dither-step: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABjCAYAAACmPEESAAAAbElEQVR42u2TQQrAIAwEM/3/n9NzFbttwcQUvYiyLOOomJnbzThMjB0oFkAFEt4DKuDzPdAuPP4uvjOgAh7vARXw+R543LAZrgws6IEghvbTdHMJht3wskE2JZyi20/wUJthyJTogQU88A8PJxrNjCL9Q5/6AAAAAElFTkSuQmCC);
   --dither-edge: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAoCAYAAADDo7u9AAAAeElEQVR42r2UQQ4AIQgDKf//c/dkYipYE816ISjUERWQZGxGhhlHAZA5aIAysNuiVMouc/gzQ2lnhtJWDHAMfM9wpADJhCpQMtkxLErZZQ5fGRabu8WfFewpbB1sJdu7gPl5/j0cKcT1q37PEI4hOoa2P9gOc9fEPhGRVzwLKKCGAAAAAElFTkSuQmCC); }
 /* a podium; the steps are to scale, 5 to 3 to 2, and end in cells like the order book */
 .prizes h2 { font-size: clamp(2.5rem, 5.4vw, 5.5rem); line-height: .98; letter-spacing: -.035em; max-width: 16ch; }

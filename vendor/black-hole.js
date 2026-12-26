@@ -94,13 +94,13 @@ float diskFbm(float ang, float r, float seed) {
 }
 
 vec3 diskRamp(float t) {
-  // Linear-light ramp: ember -> brand orange-red (#fc5837) -> white-hot.
-  const vec3 c0 = vec3(0.070, 0.003, 0.001);
-  const vec3 c1 = vec3(0.480, 0.026, 0.008);
-  const vec3 c2 = vec3(0.973, 0.098, 0.038);
-  const vec3 c3 = vec3(1.000, 0.200, 0.066);
-  const vec3 c4 = vec3(1.000, 0.520, 0.290);
-  const vec3 c5 = vec3(1.000, 0.900, 0.800);
+  // Linear-light ramp, as on the poster: dark grey -> grey -> white-hot. The orange comes in shadeDisk, in a few streaks.
+  const vec3 c0 = vec3(0.012, 0.011, 0.010);
+  const vec3 c1 = vec3(0.090, 0.086, 0.082);
+  const vec3 c2 = vec3(0.300, 0.292, 0.284);
+  const vec3 c3 = vec3(0.620, 0.610, 0.600);
+  const vec3 c4 = vec3(0.900, 0.890, 0.880);
+  const vec3 c5 = vec3(1.000, 0.985, 0.970);
   vec3 c = mix(c0, c1, smoothstep(0.00, 0.30, t));
   c = mix(c, c2, smoothstep(0.30, 0.60, t));
   c = mix(c, c3, smoothstep(0.60, 0.90, t));
@@ -145,7 +145,9 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
 
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
-  vec3 emit = diskRamp(temp * shift * uDiskHeat) * inten * dens * uDiskGain * fade;
+  // Hints of the brand's orange: a few rings of the disk carry it where the gas is densest.
+  float warm = smoothstep(0.69, 0.78, vnoise(vec2(1.5, r * 3.4 + 11.0), 1.0)) * smoothstep(0.5, 0.9, n);
+  vec3 emit = mix(diskRamp(temp * shift * uDiskHeat), vec3(0.974, 0.096, 0.034) * 1.5, 0.85 * warm) * inten * dens * uDiskGain * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
   col += trans * emit;
@@ -696,12 +698,12 @@ void main() {
   // A candle that lands in the other colour turns over on the way.
   bool other = (iShape.w > 0.5) == (iLand.y > 1.5);
   float turn = iLand.x > 0.0 && other ? max(abs(cos(3.14159265 * iLand.x)), 0.08) : 1.0;
-  vec3 along = vec3(iShape.y, 0.0, iShape.z);
-  vec3 across = vec3(-iShape.z, 0.0, iShape.y);
+  // Flat, like a bar on a chart: no depth, and always turned to the viewer.
+  vec3 along = normalize(vec3(uCamRight.x, 0.0, uCamRight.z));
+  vec3 across = vec3(-along.z, 0.0, along.x);
   float h = aPos.y * 0.5 + 0.5;
-  // Half as deep as it is wide: a bar of a chart, not a pillar.
   vec3 p = vec3(iPlace.x, mix(iPlace.z, iPlace.w, h), iPlace.y)
-         + (along * aPos.x * turn + across * aPos.z * 0.55) * iShape.x;
+         + along * aPos.x * turn * iShape.x;
   vNormal = along * aNormal.x + vec3(0.0, aNormal.y, 0.0) + across * aNormal.z;
   vFace = aFace;
   vRising = iShape.w;
@@ -729,8 +731,7 @@ out vec4 fragColor;
 void main() {
   // Lit from above and from the left, like a bar standing in the disk's light.
   vec3 n = normalize(vNormal);
-  float lit = 0.5 + 0.34 * max(dot(n, normalize(vec3(-0.45, 0.8, 0.4))), 0.0) + 0.3 * max(n.y, 0.0);
-  lit *= mix(0.78, 1.0, vUp);
+  float lit = 0.8; // flat: one tone over the whole bar
   vec3 funnel = (vRising > 0.5 ? uRise : uFall) * lit * uGain;
   vec3 landed = (vLand.y > 1.5 ? uFall * 1.15 : vec3(vLand.y > 0.5 ? 0.86 : 0.16)) * mix(0.86, 1.04, vUp);
   vec3 col = mix(funnel, landed, smoothstep(0.15, 0.85, vLand.x));
@@ -788,7 +789,7 @@ void main() {
   a *= mix(smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y), 1.0, max(vWarm, vCool));
   fragColor = vec4(mix(mix(uInk, vec3(0.974, 0.096, 0.034) * 1.15, vWarm), vec3(0.24), vCool) * a, a);
 }
-`,rn=.3;function an(e){let r=t(e),i=e===`full`?150:100,a=[],s=[...r,n.edge];for(let e=0;e<s.length-1;e++){let t=o(s[e]),n=o(s[e+1]),r=Math.max(1,Math.ceil((n-t)/rn));for(let i=0;i<r;i++){let o=t+(n-t)*i/r;a.push({r:1+(o/2)**2,ring:e+i/r})}}a.push({r:n.edge,ring:s.length-1});for(let e of a)Number.isInteger(e.ring)&&(e.r=s[e.ring]);let l=i+1,u=new Float32Array(a.length*l*3);a.forEach((e,t)=>{for(let n=0;n<l;n++)u.set([e.r,n/i,e.ring],(t*l+n)*3)});let d=new Uint16Array((a.length-1)*i*6),f=0;for(let e=0;e<a.length-1;e++)for(let t=0;t<i;t++){let n=e*l+t,r=n+l;d.set([n,r,n+1,n+1,r,r+1],f),f+=6}return{vertices:u,indices:d,ringMax:s.length-1,rings:{horizon:r.indexOf(n.horizon),photon:r.indexOf(n.photon),diskIn:r.indexOf(n.diskIn),diskOut:r.indexOf(n.diskOut)},radials:c(e)}}function on(){let e=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]],t=[],n=[];return e.forEach(([e,r,i],a)=>{for(let[n,a]of[[-1,-1],[1,-1],[1,1],[-1,1]]){for(let o=0;o<3;o++)t.push(e[o]+r[o]*n+i[o]*a);t.push(...e,n,a)}n.push(a*4,a*4+1,a*4+2,a*4,a*4+2,a*4+3)}),{vertices:new Float32Array(t),indices:new Uint16Array(n)}}var sn=1.3,cn=14;function ln(){let t=e(0).length;return{bodies:new Float32Array(t*15),wicks:new Float32Array(t*12)}}function un(t,a,s,c,l){let u=[];for(let t of e(a,s.travel)){let e=b(t.slot,t.slot+s.rise,s.head),to=LAND.of(t.slot),a=LAND.alpha(t.fade*e,to);if(a<.02||LAND.size(t.slot,to)<.03)continue;let d=(.3+.7*b(n.edge,cn,t.r))*LAND.size(t.slot,to),f=sn*e*d,{r:p,angle:m,slot:h}=t,g=p*Math.cos(m),_=-p*Math.sin(m),v=o(p)+i,y=r(h-.5),x=r(h+.5),S=x.r*Math.cos(x.angle)-y.r*Math.cos(y.angle),C=-(x.r*Math.sin(x.angle)-y.r*Math.sin(y.angle)),w=Math.hypot(S,C)||1;u.push({depth:(g-c[0])*l[0]+(v-c[1])*l[1]+(_-c[2])*l[2],body:[g,_,v+t.bottom*f,v+t.top*f,t.half*d,S/w,C/w,+!!t.rising,a,...to.body],wick:[g,v+t.low*f,_,g,v+t.high*f,_,a,...to.wick]})}return u.sort((e,t)=>t.depth-e.depth),u.forEach((e,n)=>{t.bodies.set(e.body,n*15),t.wicks.set(e.wick,n*12)}),u.length}var dn=`hero:offscreen`,fn=`hero:hidden`,pn=`hero:empty`,mn=`hero:lost`,hn=`hero:fallen`,gn=`hero:sliver`,_n=.04,vn=6,yn=40,bn=300,xn=.2,Sn=[.97,.96,.95],Cn=[.974,.096,.034],wn=[.91,.91,.91],Tn=[.022,.407,.761],En=e=>1.4*e**2.2,Dn=[3.2,.9],On=16,kn=90,An=48,jn=.72,Mn=2,Nn=e=>e instanceof Error?e.message:String(e);function Pn(e,t={}){let r=e.ownerDocument,i=r.defaultView,o={...d,...l(t.params??{})},s=t.copy??se,c=t.wordmarkSvg??`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.000 -0.125 605.000 58.000" fill="#ffffff">
+`,rn=.3;function an(e){let r=t(e),i=e===`full`?150:100,a=[],s=[...r,n.edge];for(let e=0;e<s.length-1;e++){let t=o(s[e]),n=o(s[e+1]),r=Math.max(1,Math.ceil((n-t)/rn));for(let i=0;i<r;i++){let o=t+(n-t)*i/r;a.push({r:1+(o/2)**2,ring:e+i/r})}}a.push({r:n.edge,ring:s.length-1});for(let e of a)Number.isInteger(e.ring)&&(e.r=s[e.ring]);let l=i+1,u=new Float32Array(a.length*l*3);a.forEach((e,t)=>{for(let n=0;n<l;n++)u.set([e.r,n/i,e.ring],(t*l+n)*3)});let d=new Uint16Array((a.length-1)*i*6),f=0;for(let e=0;e<a.length-1;e++)for(let t=0;t<i;t++){let n=e*l+t,r=n+l;d.set([n,r,n+1,n+1,r,r+1],f),f+=6}return{vertices:u,indices:d,ringMax:s.length-1,rings:{horizon:r.indexOf(n.horizon),photon:r.indexOf(n.photon),diskIn:r.indexOf(n.diskIn),diskOut:r.indexOf(n.diskOut)},radials:c(e)}}function on(){let e=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]],t=[],n=[];return e.forEach(([e,r,i],a)=>{for(let[n,a]of[[-1,-1],[1,-1],[1,1],[-1,1]]){for(let o=0;o<3;o++)t.push(e[o]+r[o]*n+i[o]*a);t.push(...e,n,a)}n.push(a*4,a*4+1,a*4+2,a*4,a*4+2,a*4+3)}),{vertices:new Float32Array(t),indices:new Uint16Array(n)}}var sn=1.3,cn=14;function ln(){let t=e(0).length;return{bodies:new Float32Array(t*15),wicks:new Float32Array(t*12)}}function un(t,a,s,c,l){let u=[];for(let t of e(a,s.travel)){let e=b(t.slot,t.slot+s.rise,s.head),to=LAND.of(t.slot),a=LAND.alpha(t.fade*e,to);if(a<.02||LAND.size(t.slot,to)<.03)continue;let d=(.3+.7*b(n.edge,cn,t.r))*LAND.size(t.slot,to),f=sn*e*d,{r:p,angle:m,slot:h}=t,g=p*Math.cos(m),_=-p*Math.sin(m),v=o(p)+i,y=r(h-.5),x=r(h+.5),S=x.r*Math.cos(x.angle)-y.r*Math.cos(y.angle),C=-(x.r*Math.sin(x.angle)-y.r*Math.sin(y.angle)),w=Math.hypot(S,C)||1;u.push({depth:(g-c[0])*l[0]+(v-c[1])*l[1]+(_-c[2])*l[2],body:[g,_,v+t.bottom*f,v+t.top*f,t.half*d,S/w,C/w,+!!t.rising,a,...to.body],wick:[g,v+t.low*f,_,g,v+t.high*f,_,a,...to.wick]})}return u.sort((e,t)=>t.depth-e.depth),u.forEach((e,n)=>{t.bodies.set(e.body,n*15),t.wicks.set(e.wick,n*12)}),u.length}var dn=`hero:offscreen`,fn=`hero:hidden`,pn=`hero:empty`,mn=`hero:lost`,hn=`hero:fallen`,gn=`hero:sliver`,_n=.04,vn=6,yn=40,bn=300,xn=.2,Sn=[.97,.96,.95],Cn=[.974,.096,.034],wn=[.91,.91,.91],Tn=[.91,.91,.91],En=e=>1.4*e**2.2,Dn=[3.2,.9],On=16,kn=90,An=48,jn=.72,Mn=2,Nn=e=>e instanceof Error?e.message:String(e);function Pn(e,t={}){let r=e.ownerDocument,i=r.defaultView,o={...d,...l(t.params??{})},s=t.copy??se,c=t.wordmarkSvg??`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.000 -0.125 605.000 58.000" fill="#ffffff">
   <path transform="translate(0.0,1.2)" d="M 0,55.2 H 15.2 L 19.5,45.1 H 29.9 L 35.2,32.7 H 24.7 l 8.6,-20.3 h 4.8 l 8.6,20.3 h -0.1 l 5.3,12.4 4.3,10.1 H 71.4 L 47.2,0 h -23 z"/>
   <path transform="translate(75.9,1.0)" d="m 0,15.5 v 10.8 4.9 10.7 13.9 H 14 15.5 44.1 50 V 42 41.9 H 15.5 V 0 H 0 Z"/>
   <path transform="translate(128.5,0.0)" d="m 34.8,36.1 h 19.4 v 0.1 c 0,0.3 -0.2,0.8 -0.6,1.4 -0.4,0.6 -1,1.3 -2,2.1 -1,0.8 -2.1,1.5 -3.5,2.1 -1.4,0.6 -3.2,1.2 -5.5,1.6 -2.3,0.4 -4.8,0.7 -7.6,0.7 -6.3,0 -11,-1.5 -14.1,-4.4 -3.1,-2.9 -4.6,-6.5 -4.6,-10.6 v -0.8 c 0,-10 6.3,-15.1 18.8,-15.1 10.1,0 16,2.6 17.6,7.9 H 69.2 V 21 c 0,-1.7 -0.3,-3.5 -0.8,-5.1 C 67.9,14.2 66.9,12.4 65.5,10.4 64,8.4 62.2,6.6 59.9,5.2 57.6,3.7 54.5,2.5 50.4,1.5 46.4,0.5 41.7,0 36.4,0 H 33.5 C 28,0 23.2,0.6 19.1,1.9 15,3.1 11.7,4.7 9.4,6.6 7,8.5 5.1,10.7 3.6,13.3 2.1,15.9 1.1,18.3 0.7,20.6 0.2,22.9 0,25.2 0,27.7 v 2.1 c 0,2.4 0.3,4.9 0.8,7.2 0.6,2.4 1.6,4.8 3.1,7.4 1.5,2.6 3.4,4.8 5.8,6.7 2.4,1.9 5.6,3.5 9.5,4.8 4,1.2 8.6,1.9 13.7,1.9 h 1.4 c 10.9,0 18.8,-3.2 23.8,-9.7 0.1,3.7 0.1,8.7 0.1,8.7 H 69.4 V 25.5 H 34.5 v 10.6 z"/>

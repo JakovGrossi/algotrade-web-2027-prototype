@@ -50,7 +50,7 @@ def fade(src, out, cells, edges):
     Image.fromarray(out_px.astype('uint8')).save(brand / out, optimize=True)
 
 
-# the square one fades at the top, the bottom and the right; the wide one runs across the page, fades above and below
-# and thins out where the countdown stands on it
+# the square one fades at the top, the bottom and the right; the wide one runs across the page and fades above and below
 fade('vortex-picture.png', 'vortex-end.png', 203, lambda X, Y: soft(Y, .01, .3) * soft(1 - Y, .01, .42) * soft(1 - X, .17, .5))
-fade('vortex-wide-picture.png', 'vortex-wide.png', 360, lambda X, Y: soft(Y, .0, .3) * soft(1 - Y, .0, .3) * (1 - .97 * soft(X, .44, .54) * soft(Y, .04, .16) * soft(1 - Y, .04, .16)))
+# no straight cut: the strokes thin out with the distance from the eye of the vortex, the way the picture's own do
+fade('vortex-wide-picture.png', 'vortex-wide.png', 360, lambda X, Y: soft(Y, .0, .3) * soft(1 - Y, .0, .3) * (1 - soft(np.hypot((X - .31) * 2.34, Y - .5), .30, .60)))
