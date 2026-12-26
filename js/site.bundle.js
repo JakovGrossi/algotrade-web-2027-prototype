@@ -240,10 +240,13 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float thin = vnoise(vec2(2.5, r * 15.0), 1.0) * 0.6 + vnoise(vec2(9.5, r * 37.0), 1.0) * 0.4;
   dens *= mix(0.45 + 1.1 * thin, 1.0, smoothstep(0.10, 0.55, q));
   dens *= mix(1.0, 0.06 + 1.75 * cloud, smoothstep(0.16, 0.58, q));
-  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
+  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.72, r);
 
+  // Towards the rim the beaming is left out, so the rim has the same colour and light on both sides.
+  shift = mix(shift, grav, smoothstep(0.22, 0.7, q));
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
-  vec3 emit = diskRamp(temp * shift * uDiskHeat) * inten * dens * uDiskGain * fade;
+  // the rim keeps more of its light than the temperature alone would leave it, so its red-orange shows
+  vec3 emit = diskRamp(temp * shift * uDiskHeat) * inten * (1.0 + 2.4 * smoothstep(0.3, 0.9, q)) * dens * uDiskGain * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
   col += trans * emit;
