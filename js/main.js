@@ -181,11 +181,33 @@ for (const a of $$('[data-apply]')) {
     a.textContent = 'Apply'; a.href = APPLY_URL || 'mailto:info@algotrade.hr?subject=AlgoTrade%202027%20application';
   } else a.hidden = true;
 }
-$$('[data-apply-note]').forEach((el) => {
-  el.hidden = state === 'soon';
+const notes = $$('[data-apply-note]');
+notes.forEach((el) => {
+  // before they open, the first screen says so; the Contact section already counts down to it
+  el.hidden = state === 'soon' && !el.closest('.intro');
+  if (state === 'soon') el.textContent = 'Applications open on 11 January';
   if (state === 'open') el.textContent = 'Applications are open until 1 March';
   if (state === 'closed') el.textContent = 'Applications are closed';
 });
+// The reminder is a calendar file. The page says so once it is taken, and offers another way: a browser inside
+// a chat app may not save files.
+const GCAL = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=AlgoTrade%202027%20applications%20open'
+  + '&dates=20270111/20270112&details=Applications%20close%20on%201%20March%202027.';
+if (state === 'soon') for (const a of $$('[data-apply]')) a.addEventListener('click', () => {
+  notes.forEach((el) => {
+    el.hidden = false;
+    el.innerHTML = `Calendar file saved. No file? <a class="link" href="${GCAL}" target="_blank" rel="noopener">Add it to Google Calendar</a>`;
+  });
+  measure(); // the note under the first screen's button is two lines now
+});
+
+// One reminder button at a time: the bar's steps aside while the first screen's own is in view.
+const heroBtn = $('.intro [data-apply]'), barBtn = $('.bar [data-apply]');
+function twin() {
+  const r = heroBtn.getBoundingClientRect();
+  barBtn.classList.toggle('is-twin', !heroBtn.hidden && r.bottom > 0 && r.top < innerHeight && !intro.inert);
+}
+addEventListener('scroll', twin, { passive: true }); addEventListener('resize', twin); twin();
 
 /* Days are counted in Zagreb time. */
 const days = (to) => {
