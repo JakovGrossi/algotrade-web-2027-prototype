@@ -214,9 +214,9 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .questions summary:hover { color: var(--orange); }
 .questions details p { padding: 0 3rem 1.5rem 0; color: #d0d0d0; }
 
-/* Ana's vortex runs to the left edge of the page and thins out on the other sides: tools/fade_vortex.py */
+/* Ana's wide vortex runs across the whole page and thins out above and below: tools/fade_vortex.py */
 .end { position: relative; display: grid; overflow: clip; }
-.end__art { width: 135%; max-width: none; height: auto; image-rendering: pixelated; }
+.end__art { width: 210%; max-width: none; height: auto; image-rendering: pixelated; }
 .end__in { position: relative; padding-inline: var(--edge); padding-bottom: 3rem; }
 .end h2 { font-size: clamp(1.75rem, 3.2vw, 3.25rem); }
 .clock { display: flex; gap: clamp(1rem, 2vw, 2rem); max-width: none; margin-top: 1.25rem; }
@@ -234,8 +234,8 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
   .split { grid-template-columns: 5fr 7fr; gap: clamp(3rem, 7vw, 7rem); align-items: center; }
   .split--turned { grid-template-columns: 7fr 5fr; }
   .side { grid-template-columns: 5fr 7fr; gap: 3rem; }
-  .end { grid-template-columns: 62fr 38fr; align-items: center; } .end > * { grid-row: 1; }
-  .end__art { grid-column: 1 / -1; width: 66%; } .end__in { grid-column: 2; padding: 0 var(--edge) 0 0; }
+  .end { grid-template-columns: 58fr 42fr; align-items: center; } .end > * { grid-row: 1; }
+  .end__art { grid-column: 1 / -1; width: 100%; } .end__in { grid-column: 2; padding: 0 var(--edge) 0 0; }
 }
 @media (max-width: 45rem) {
   .podium { margin-inline: calc(var(--edge) * -.5); }
