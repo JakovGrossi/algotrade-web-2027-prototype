@@ -232,7 +232,7 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float rings = mix(1.0, 0.25 + 1.25 * ringN * ringN, uRings);
 
   float dens = mix(1.0, 0.12 + 1.15 * n, uTurb) * rings;
-  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
+  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.7, r);
 
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
   float heat = temp * shift * uDiskHeat;
@@ -247,7 +247,7 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float s0 = vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 26.0, r * 7.0 + 3.0), 26.0) * 0.6 + vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 60.0, r * 15.0), 60.0) * 0.4;
   float s1 = vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 26.0, r * 7.0 + 71.0), 26.0) * 0.6 + vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 60.0, r * 15.0 + 33.0), 60.0) * 0.4;
   float torn = 0.5 + ((s0 - 0.5) * w0 + (s1 - 0.5) * w1) * inversesqrt(w0 * w0 + w1 * w1);
-  float cut = mix(0.30, 0.62, smoothstep(uDiskIn, uDiskOut * 0.8, r));
+  float cut = mix(0.30, 0.56, smoothstep(uDiskIn, uDiskOut * 0.8, r));
   vec3 ink = vec3(mix(0.10, 1.0, smoothstep(0.05, 1.1, heat))) * mix(0.02, 1.0, smoothstep(cut - 0.07, cut + 0.07, torn));
   // A few strokes stay grey, so the disk is not all white.
   float cool0 = mix(-0.01, 0.34, k0), cool1 = mix(-0.01, 0.34, k1);
