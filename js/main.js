@@ -194,12 +194,22 @@ const days = (to) => {
 };
 const until = state === 'soon' ? OPENS : CLOSES, clock = $('[data-clock]'), started = Date.now();
 $('[data-countdown]').textContent = state === 'soon' ? 'Applications open in' : state === 'open' ? 'Applications close in' : 'Applications are closed';
+// The countdown's digits are drawn in pixels, five wide and seven high, like the vortex they stand beside.
+const DIGITS = ['01110100011001110101110011000101110', '00100011000010000100001000010001110', '01110100010000100010001000100011111',
+  '11110000010000101110000010000111110', '00010001100101010010111110001000010', '11111100001111000001000011000101110',
+  '00110010001000011110100011000101110', '11111000010001000100010000100001000', '01110100011000101110100011000101110',
+  '01110100011000101111000010001001100'];
+function pixels(text) {
+  let d = '';
+  [...text].forEach((ch, n) => [...DIGITS[ch]].forEach((on, i) => { if (on === '1') d += `M${n * 6 + (i % 5)} ${Math.floor(i / 5)}h1v1h-1z`; }));
+  return `<span>${text}</span><svg viewBox="0 0 ${text.length * 6 - 1} 7" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
+}
 function count() {
   const s = Math.floor((until - now - (Date.now() - started)) / 1000);
   if (s < 0) { location.reload(); return; } // the button and the text change at that moment
   [['d', Math.floor(s / 86400)], ['h', Math.floor(s / 3600) % 24], ['m', Math.floor(s / 60) % 60], ['s', s % 60]].forEach(([k, n], i) => {
     const el = $(`[data-${k}]`, clock);
-    el.textContent = i ? String(n).padStart(2, '0') : n;
+    el.innerHTML = pixels(i ? String(n).padStart(2, '0') : String(n));
     el.nextElementSibling.textContent = ['day', 'hour', 'minute', 'second'][i] + (n === 1 ? '' : 's');
   });
   setTimeout(count, 1000 - ((Date.now() - started) % 1000));

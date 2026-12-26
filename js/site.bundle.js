@@ -821,12 +821,12 @@ void main() {
   // A candle that lands in the other colour turns over on the way.
   bool other = (iShape.w > 0.5) == (iLand.y > 1.5);
   float turn = iLand.x > 0.0 && other ? max(abs(cos(3.14159265 * iLand.x)), 0.08) : 1.0;
-  // Flat, like a bar on a chart: no depth, and always turned to the viewer.
-  vec3 along = normalize(vec3(uCamRight.x, 0.0, uCamRight.z));
-  vec3 across = vec3(-along.z, 0.0, along.x);
+  vec3 along = vec3(iShape.y, 0.0, iShape.z);
+  vec3 across = vec3(-iShape.z, 0.0, iShape.y);
   float h = aPos.y * 0.5 + 0.5;
+  // Half as deep as it is wide: a bar of a chart, not a pillar.
   vec3 p = vec3(iPlace.x, mix(iPlace.z, iPlace.w, h), iPlace.y)
-         + along * aPos.x * turn * iShape.x;
+         + (along * aPos.x * turn + across * aPos.z * 0.55) * iShape.x;
   vNormal = along * aNormal.x + vec3(0.0, aNormal.y, 0.0) + across * aNormal.z;
   vFace = aFace;
   vRising = iShape.w;
@@ -854,7 +854,8 @@ out vec4 fragColor;
 void main() {
   // Lit from above and from the left, like a bar standing in the disk's light.
   vec3 n = normalize(vNormal);
-  float lit = 0.8; // flat: one tone over the whole bar
+  float lit = 0.5 + 0.34 * max(dot(n, normalize(vec3(-0.45, 0.8, 0.4))), 0.0) + 0.3 * max(n.y, 0.0);
+  lit *= mix(0.78, 1.0, vUp);
   vec3 funnel = (vRising > 0.5 ? uRise : uFall) * lit * uGain;
   vec3 landed = (vLand.y > 1.5 ? uFall * 1.15 : vec3(vLand.y > 0.5 ? 0.86 : 0.16)) * mix(0.86, 1.04, vUp);
   vec3 col = mix(funnel, landed, smoothstep(0.15, 0.85, vLand.x));
@@ -1259,12 +1260,22 @@ const days = (to) => {
 };
 const until = state === 'soon' ? OPENS : CLOSES, clock = $('[data-clock]'), started = Date.now();
 $('[data-countdown]').textContent = state === 'soon' ? 'Applications open in' : state === 'open' ? 'Applications close in' : 'Applications are closed';
+// The countdown's digits are drawn in pixels, five wide and seven high, like the vortex they stand beside.
+const DIGITS = ['01110100011001110101110011000101110', '00100011000010000100001000010001110', '01110100010000100010001000100011111',
+  '11110000010000101110000010000111110', '00010001100101010010111110001000010', '11111100001111000001000011000101110',
+  '00110010001000011110100011000101110', '11111000010001000100010000100001000', '01110100011000101110100011000101110',
+  '01110100011000101111000010001001100'];
+function pixels(text) {
+  let d = '';
+  [...text].forEach((ch, n) => [...DIGITS[ch]].forEach((on, i) => { if (on === '1') d += `M${n * 6 + (i % 5)} ${Math.floor(i / 5)}h1v1h-1z`; }));
+  return `<span>${text}</span><svg viewBox="0 0 ${text.length * 6 - 1} 7" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
+}
 function count() {
   const s = Math.floor((until - now - (Date.now() - started)) / 1000);
   if (s < 0) { location.reload(); return; } // the button and the text change at that moment
   [['d', Math.floor(s / 86400)], ['h', Math.floor(s / 3600) % 24], ['m', Math.floor(s / 60) % 60], ['s', s % 60]].forEach(([k, n], i) => {
     const el = $(`[data-${k}]`, clock);
-    el.textContent = i ? String(n).padStart(2, '0') : n;
+    el.innerHTML = pixels(i ? String(n).padStart(2, '0') : String(n));
     el.nextElementSibling.textContent = ['day', 'hour', 'minute', 'second'][i] + (n === 1 ? '' : 's');
   });
   setTimeout(count, 1000 - ((Date.now() - started) % 1000));

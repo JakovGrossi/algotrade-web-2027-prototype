@@ -735,12 +735,12 @@ void main() {
   // A candle that lands in the other colour turns over on the way.
   bool other = (iShape.w > 0.5) == (iLand.y > 1.5);
   float turn = iLand.x > 0.0 && other ? max(abs(cos(3.14159265 * iLand.x)), 0.08) : 1.0;
-  // Flat, like a bar on a chart: no depth, and always turned to the viewer.
-  vec3 along = normalize(vec3(uCamRight.x, 0.0, uCamRight.z));
-  vec3 across = vec3(-along.z, 0.0, along.x);
+  vec3 along = vec3(iShape.y, 0.0, iShape.z);
+  vec3 across = vec3(-iShape.z, 0.0, iShape.y);
   float h = aPos.y * 0.5 + 0.5;
+  // Half as deep as it is wide: a bar of a chart, not a pillar.
   vec3 p = vec3(iPlace.x, mix(iPlace.z, iPlace.w, h), iPlace.y)
-         + along * aPos.x * turn * iShape.x;
+         + (along * aPos.x * turn + across * aPos.z * 0.55) * iShape.x;
   vNormal = along * aNormal.x + vec3(0.0, aNormal.y, 0.0) + across * aNormal.z;
   vFace = aFace;
   vRising = iShape.w;
@@ -768,7 +768,8 @@ out vec4 fragColor;
 void main() {
   // Lit from above and from the left, like a bar standing in the disk's light.
   vec3 n = normalize(vNormal);
-  float lit = 0.8; // flat: one tone over the whole bar
+  float lit = 0.5 + 0.34 * max(dot(n, normalize(vec3(-0.45, 0.8, 0.4))), 0.0) + 0.3 * max(n.y, 0.0);
+  lit *= mix(0.78, 1.0, vUp);
   vec3 funnel = (vRising > 0.5 ? uRise : uFall) * lit * uGain;
   vec3 landed = (vLand.y > 1.5 ? uFall * 1.15 : vec3(vLand.y > 0.5 ? 0.86 : 0.16)) * mix(0.86, 1.04, vUp);
   vec3 col = mix(funnel, landed, smoothstep(0.15, 0.85, vLand.x));

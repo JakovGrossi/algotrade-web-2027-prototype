@@ -150,9 +150,9 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .split--turned img { width: 100%; } .about__logo { margin-top: .5rem; } .about__logo img { width: 7rem; }
 
 /* written by tools/dither.py */
-:root { --dither-step: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABjCAYAAACmPEESAAAAbElEQVR42u2TQQrAIAwEM/3/n9NzFbttwcQUvYiyLOOomJnbzThMjB0oFkAFEt4DKuDzPdAuPP4uvjOgAh7vARXw+R543LAZrgws6IEghvbTdHMJht3wskE2JZyi20/wUJthyJTogQU88A8PJxrNjCL9Q5/6AAAAAElFTkSuQmCC);
+:root { --dither-step: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAACgCAYAAAAxQC0IAAAARklEQVR42u3YoRHAMAwEwXf671nmycgyCNwjIjtfgFaSyqEnQwAAAAAAAAAAAAAAAAAANFV31/SXu154L32W63RrQD8ttG1LsB4VB0JVGgAAAABJRU5ErkJggg==);
   --dither-edge: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAoCAYAAADDo7u9AAAAeElEQVR42r2UQQ4AIQgDKf//c/dkYipYE816ISjUERWQZGxGhhlHAZA5aIAysNuiVMouc/gzQ2lnhtJWDHAMfM9wpADJhCpQMtkxLErZZQ5fGRabu8WfFewpbB1sJdu7gPl5/j0cKcT1q37PEI4hOoa2P9gOc9fEPhGRVzwLKKCGAAAAAElFTkSuQmCC); }
-/* a podium; the steps are to scale, 5 to 3 to 2, and end in cells like the order book */
+/* a podium; the steps are to scale, 5 to 3 to 2. They are solid and come apart into cells only at the foot */
 .prizes h2 { font-size: clamp(2.5rem, 5.4vw, 5.5rem); line-height: .98; letter-spacing: -.035em; max-width: 16ch; }
 .podium { display: grid; grid-template-columns: 1fr 1.45fr 1fr; align-items: end; margin-top: clamp(2.5rem, 5vw, 5rem); border-bottom: var(--cell) solid var(--mid); overflow: clip; }
 .podium li { display: grid; justify-items: center; color: var(--metal); }
@@ -161,7 +161,7 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .podium li:nth-child(3) { order: 3; --metal: var(--bronze); --size: min(5.4vw, 6.25rem); }
 .podium b { font-size: var(--size); font-weight: 760; font-stretch: 120%; line-height: 1; letter-spacing: -.045em; }
 .podium li::after { content: ""; width: 100%; height: calc(var(--k) * clamp(2.5rem, 5.2vw, 6rem)); margin-top: .75rem; background: var(--metal);
-  -webkit-mask: var(--dither-step) 0 0 / calc(var(--cell) * 8) calc(var(--cell) * 99) repeat-x; mask: var(--dither-step) 0 0 / calc(var(--cell) * 8) calc(var(--cell) * 99) repeat-x; image-rendering: pixelated; }
+  -webkit-mask: var(--dither-step) 0 100% / calc(var(--cell) * 8) calc(var(--cell) * 160) repeat-x; mask: var(--dither-step) 0 100% / calc(var(--cell) * 8) calc(var(--cell) * 160) repeat-x; image-rendering: pixelated; }
 
 /* heading on the left, what it is about on the right */
 .side { display: grid; gap: 2rem; align-items: start; }
@@ -220,7 +220,10 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .end__in { position: relative; padding-inline: var(--edge); padding-bottom: 3rem; }
 .end h2 { font-size: clamp(1.75rem, 3.2vw, 3.25rem); }
 .clock { display: flex; gap: clamp(1rem, 2vw, 2rem); max-width: none; margin-top: 1.25rem; }
-.clock b { display: block; min-width: 2ch; font-size: clamp(2.75rem, 4.6vw, 5.5rem); font-weight: 760; font-stretch: 120%; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.clock b { display: block; font-size: clamp(2.75rem, 4.6vw, 5.5rem); line-height: 1; }
+/* the digits are drawn in pixels (js/main.js); the number itself stays there as text for screen readers */
+.clock b svg { display: block; height: .78em; width: auto; margin-bottom: .14em; fill: currentColor; }
+.clock b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .clock i { color: var(--light); font-style: normal; font-size: 1rem; }
 .end__act { margin-top: 2.25rem; }
 .end__write { margin-top: 3rem; }
