@@ -53,4 +53,4 @@ def fade(src, out, cells, edges):
 # the square one fades at the top, the bottom and the right; the wide one runs across the page, fades above and below
 # and thins out where the countdown stands on it
 fade('vortex-picture.png', 'vortex-end.png', 203, lambda X, Y: soft(Y, .01, .3) * soft(1 - Y, .01, .42) * soft(1 - X, .17, .5))
-fade('vortex-wide-picture.png', 'vortex-wide.png', 360, lambda X, Y: soft(Y, .0, .3) * soft(1 - Y, .0, .3) * (1 - .93 * soft(X, .5, .6) * soft(Y, .14, .3) * soft(1 - Y, .12, .28)))
+fade('vortex-wide-picture.png', 'vortex-wide.png', 360, lambda X, Y: soft(Y, .0, .3) * soft(1 - Y, .0, .3) * (1 - .97 * soft(X, .46, .56) * soft(Y, .04, .16) * soft(1 - Y, .04, .16)))
