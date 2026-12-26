@@ -28,6 +28,7 @@ const SWALLOW = 0.62, FLIGHT = 0.5; // shares of the landing
 const LAND = {
   target: 0, now: 0,
   plot: [-1, -1, 1, 1], cols: [18, 0.5], items: [], ringMax: 19,
+  down: false, // phones: the chart lies down, time runs down the screen
   clock: 0, last: null, fall: 0,
 
   /** The hole hangs above the title; on the way in it comes to the middle, where the funnel opens. */
@@ -56,8 +57,11 @@ const LAND = {
   /** The hole swallows the funnel's grid from the edge inwards: the radius that is still there. */
   edge(outer) { return outer * (1 - clamp(this.now / SWALLOW)) + 0.4 * clamp(this.now / SWALLOW); },
   open() { return this.now < SWALLOW; },
-  /** The chart's paper is ruled from left to right, under the candles as they land. */
-  ruled() { return this.plot[0] + (this.plot[2] - this.plot[0] + 0.04) * ease((this.now - 0.3) / 0.6); },
+  /** The chart's paper is ruled from left to right, under the candles as they land; lying down, from the top. */
+  ruled() {
+    const [l, b, r, t] = this.plot, e = ease((this.now - 0.3) / 0.6);
+    return this.down ? t - (t - b + 0.04) * e : l + (r - l + 0.04) * e;
+  },
   /** The place of the candle in this slot of the spiral, if it has one. */
   of(slot) {
     if (this.now <= 0) return NOWHERE;
@@ -691,6 +695,7 @@ out vec3 vGrid;                       // radius, turn, ring coordinate
 uniform float uLand, uRadials, uRingMax;
 uniform vec4 uPlot;                   // left, bottom, right, top of the calendar, in clip units
 uniform vec2 uCols;                   // week columns, share of the width they take
+uniform float uDown;                  // phones: time runs down the screen, the price to the right
 void main() {
   float r = aVert.x, a = aVert.y * TAU;
   float c = cos(a), s = sin(a);
@@ -703,7 +708,8 @@ void main() {
   if (uLand > 0.0) {
     float n = uRadials * 0.5, k = n - abs(aVert.y * uRadials - n);
     float u = k < uCols.x ? k / uCols.x * uCols.y : mix(uCols.y, 1.0, (k - uCols.x) / (n - uCols.x));
-    vec3 to = vec3(mix(uPlot.x, uPlot.z, u), mix(uPlot.y, uPlot.w, aVert.z / uRingMax), 0.9);
+    vec3 to = uDown > 0.5 ? vec3(mix(uPlot.x, uPlot.z, aVert.z / uRingMax), mix(uPlot.w, uPlot.y, u), 0.9)
+                          : vec3(mix(uPlot.x, uPlot.z, u), mix(uPlot.y, uPlot.w, aVert.z / uRingMax), 0.9);
     gl_Position = vec4(to, 1.0);
   }
 }
@@ -716,7 +722,7 @@ uniform vec4  uRingIds;     // ring coordinate of the horizon, the photon sphere
 uniform vec4  uWeights;     // line weight of a plain ring, the horizon, the photon sphere, the disk's edges
 uniform float uRadialWeight;
 uniform float uDiskOut, uEdge;
-uniform float uInner, uOuter, uFront, uFogFrom, uEmber, uLand, uRingMax, uRuled;
+uniform float uInner, uOuter, uFront, uFogFrom, uEmber, uLand, uRingMax, uRuled, uDown;
 uniform vec3  uInk, uAccent;
 uniform vec2  uRes;
 in vec3 vPos, vNormal, vGrid;
@@ -730,7 +736,7 @@ float gridLine(float x, float w) {
 
 void main() {
   float r = vGrid.x;
-  if (uLand > 0.5 ? gl_FragCoord.x / uRes.x * 2.0 - 1.0 > uRuled : r > uOuter + 2.0 * fwidth(r)) discard;
+  if (uLand > 0.5 ? (uDown > 0.5 ? gl_FragCoord.y / uRes.y * 2.0 - 1.0 < uRuled : gl_FragCoord.x / uRes.x * 2.0 - 1.0 > uRuled) : r > uOuter + 2.0 * fwidth(r)) discard;
   vec3 toCam = uCamPos - vPos;
   float away = length(toCam);
   float facing = dot(normalize(vNormal), toCam / away);
@@ -785,7 +791,7 @@ void main() {
   float dots = 0.1 * mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0);
   float level = id < 0.5 ? 0.26 : mod(id, 4.0) == 3.0 ? dots : 0.0;
   col = mix(col, uInk * max(level * ring, dots * gridLine(turn, wTurn) * (1.0 - smoothstep(0.93, 1.0, uLand))), uLand);
-  col *= smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y);
+  col *= mix(smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y), 1.0, uDown * step(0.5, uLand));
 
   fragColor = vec4(col, 0.0);
 }
@@ -799,6 +805,7 @@ layout(location = 4) in vec4 iShape;    // half width, direction of the path (x,
 layout(location = 5) in float iAlpha;
 layout(location = 6) in vec4 iTo;       // calendar: centre, bottom, top, half width, in clip units
 layout(location = 7) in vec2 iLand;     // how far it has landed, tint
+uniform float uDown;                    // lying down: iTo is then centre y, left, right, half height
 out vec2 vLand;
 ${Z}
 out vec3 vNormal;
@@ -827,7 +834,8 @@ void main() {
   vLand = iLand;
   gl_Position = toClip(p);
   if (iLand.x > 0.0) {
-    vec3 to = vec3(iTo.x + aPos.x * turn * iTo.w, mix(iTo.y, iTo.z, h), 0.1 * aPos.z);
+    vec3 to = uDown > 0.5 ? vec3(mix(iTo.y, iTo.z, h), iTo.x - aPos.x * turn * iTo.w, 0.1 * aPos.z)
+                          : vec3(iTo.x + aPos.x * turn * iTo.w, mix(iTo.y, iTo.z, h), 0.1 * aPos.z);
     float w = mix(gl_Position.w, 1.0, iLand.x);
     gl_Position = vec4(fly(gl_Position.xyz / gl_Position.w, to, iLand.x) * w, w);
   }
@@ -869,7 +877,7 @@ layout(location = 4) in vec4 iTo;       // calendar: centre, low, high, how far 
 layout(location = 5) in float iTint;    // calendar: 2 is orange, 1 white, 0 grey
 out float vWarm, vCool;
 uniform vec2 uRes;
-uniform float uPx;
+uniform float uPx, uDown;
 ${Z}
 out float vAcross, vAlpha;
 // Let go by the hole, a candle swings outwards first and then into its place.
@@ -880,8 +888,8 @@ vec3 fly(vec3 from, vec3 to, float l) {
 void main() {
   vec4 a = toClip(iLow), b = toClip(iHigh);
   if (iTo.w > 0.0) {
-    a = vec4(fly(a.xyz / a.w, vec3(iTo.x, iTo.y, 0.2), iTo.w), 1.0);
-    b = vec4(fly(b.xyz / b.w, vec3(iTo.x, iTo.z, 0.2), iTo.w), 1.0);
+    a = vec4(fly(a.xyz / a.w, uDown > 0.5 ? vec3(iTo.y, iTo.x, 0.2) : vec3(iTo.x, iTo.y, 0.2), iTo.w), 1.0);
+    b = vec4(fly(b.xyz / b.w, uDown > 0.5 ? vec3(iTo.z, iTo.x, 0.2) : vec3(iTo.x, iTo.z, 0.2), iTo.w), 1.0);
   }
   vec2 dir = (b.xy / b.w - a.xy / a.w) * uRes;
   dir = dir / max(length(dir), 1e-6);
@@ -920,7 +928,7 @@ void main() {
   <path transform="translate(477.4,0.9)" d="M 65.4,13.9 C 64.5,11.9 63.1,10 61.3,8.4 59.5,6.8 57.4,5.3 54.9,4 52.4,2.7 49.3,1.7 45.5,1 41.8,0.3 37.6,0 32.9,0 V 0 H 0 v 13.1 10.8 31.8 0.2 h 33 c 5.6,0 10.5,-0.6 14.8,-1.7 4.3,-1.2 7.7,-2.6 10.2,-4.4 2.5,-1.8 4.5,-3.9 6.1,-6.4 1.6,-2.5 2.6,-4.9 3.2,-7.3 0.5,-2.3 0.8,-4.8 0.8,-7.5 V 28.5 26.3 26.2 C 68.1,24 67.9,21.8 67.5,19.9 67,18 66.3,16 65.4,13.9 Z M 15.6,13.1 h 16.2 c 13.3,0 20,4.8 20,14.4 v 0.4 c 0,9.6 -6.7,14.4 -20,14.4 H 15.6 Z"/>
   <path transform="translate(551.9,0.8)" d="M 31.2,12.7 H 39 53.1 V 0 H 39 31.2 0 V 56 H 53.1 V 43 H 15.4 v -9.2 c 8.8,0 17.6,0 26.4,0 V 21 C 33,21 24.2,21 15.4,21 v -8.3 c 0,0 15.8,0 15.8,0 z"/>
 </svg>
-`,f=t.debug??{},p=f.camera?{...f.camera}:null,m=f.time??null,h=f.scale!=null&&f.scale>0?f.scale:null,g=f.frameLimit??1/0,_=`loading`,v=!1,x=null,C=!1,T=!1,D=0,O=!1,k=0,A=-1,ie=0,ce=0,j=+!!p,le=!1,ue=!1,de=0,M=0,pe=0,me=0,he=!1,N=0,ge=!1,ye=!0,xe=null,Oe=!1,P=!1,Ae=!1,F=new Set,je=()=>void 0,Me=!1,Pe=new Promise(e=>{je=t=>{Me||(Me=!0,e(t))}}),I=E(),L=bt(h??1),R={tanHalf:[1,1],shift:[0,0],logoRect:[0,0,1,1],logoW:1,cssW:1,cssH:1},z=!0,Ie=!0,Le=!0,He=new AbortController,B=[],Ke=t.reducedMotion===void 0?i?.matchMedia(`(prefers-reduced-motion: reduce)`)??null:null,V=t.reducedMotion??Ke?.matches??!1,Je=!0,Ye={get status(){return _},get frames(){return k},get cam(){return{...I.cam}},get layout(){return structuredClone(R)},get lut(){return dt},get params(){return{...o}},get render(){return{canvasWidth:e.width,canvasHeight:e.height,width:U?.w??0,height:U?.h??0,scale:L.scale,floor:L.floor,rate:L.halfRate?`half`:`full`,refresh:L.refresh,frameMs:L.ema,sharpText:tt,proven:L.proven,verdict:L.verdict}},get lockup(){return q?{...q,key:ot,fontFallback:lt}:null},get intro(){return{...I.intro}},get dragging(){return I.drag.active},get reducedMotion(){return V},get scroll(){return{target:de,now:Math.min(N,1),handoff:{target:M,now:Math.max(N-1,0)}}},get holds(){return[...F]},get clock(){return ce}},H=null,Xe=2048,U=null,Qe=null,W=null,$e=!0,et=!1,tt=!1,nt=0,G=[],K=null,rt=null,it=ln(),q=null,at=null,ot=``,st=null,ct=null,lt=!1,ut=null,dt=null,ft=null;function pt(){let e=x?`failed`:v?`destroyed`:F.has(mn)?`lost`:C?F.size>0?`paused`:V?`static`:`running`:`loading`;e!==_&&(_=e,t.onStatus?.(e,x??void 0))}function mt(){if(!v){v=!0,He.abort(),D&&i?.cancelAnimationFrame(D),D=0,I.drag.pointerId=-1,I.drag.pending=!1,I.drag.active&&(I.drag.active=!1,t.onDragChange?.(!1));for(let e=B.length-1;e>=0;e--)B[e]();B.length=0,F.clear(),je({ok:!1,reason:`destroyed`}),pt()}}function ht(e,t){v||(x={reason:e,detail:t===void 0?void 0:Nn(t)},je({ok:!1,...x}),mt())}let gt={ready:Pe,state:Ye,destroy:mt,setPaused:()=>void 0,setParams:()=>void 0,resize:()=>void 0,playIntro:()=>void 0,skipIntro:()=>void 0,setScroll:()=>void 0},_t=i?e.getContext(`webgl2`,{antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:`high-performance`,failIfMajorPerformanceCaveat:!t.allowSoftware}):null;if(!i||!_t)return ht(`no-webgl2`),gt;let J=i,Y=_t;if(Y.isContextLost())return ht(`context-lost`),gt;B.push(()=>Y.getExtension(`WEBGL_lose_context`)?.loseContext());function vt(){if(U?.dispose(),Qe?.dispose(),W?.dispose(),K?.dispose(),G.forEach(e=>e.dispose()),at?.dispose(),ft?.dispose(),H)for(let e of Object.values(H))e?.dispose();yt()}function yt(){H=null,U=null,Qe=null,W=null,$e=!0,et=!1,K=null,G=[],at=null,ft=null,ot=``,Ie=!0,z=!0,Le=!0}function Ct(){if(!t.allowSoftware&&be(Y))return ht(`software`),!1;if(!Y.getExtension(`EXT_color_buffer_float`)&&!Y.getExtension(`EXT_color_buffer_half_float`))return ht(`no-float-targets`),!1;Xe=Y.getParameter(Y.MAX_TEXTURE_SIZE),Y.disable(Y.DEPTH_TEST);let e=[];try{let t=t=>(e.push(t),t),n=(e,n=zt)=>t(Se(Y,n,e)),r=e=>{try{return n(e)}catch(e){if(Y.isContextLost())throw e;return $e=!1,null}},i=t(Ce(Y)),a=it.bodies.length/15;H={tri:i,scene:n(Bt),pre:n(Vt),down:n(Ht),up:n(Ut),comp:n(Jt),compSharp:r(Yt),grain:n(Xt),well:n(Qt,Zt),candle:n(en,$t),wick:n(nn,tn),box:t(ke(Y,{...on(),layout:[3,3,2],instances:{layout:[4,4,1,4,2],capacity:a}})),line:t(ke(Y,{vertices:new Float32Array([0,-1,1,-1,1,1,0,1]),indices:new Uint16Array([0,1,2,0,2,3]),layout:[2],instances:{layout:[3,3,1,4,1],capacity:a}}))}}catch(t){return e.forEach(e=>e.dispose()),Y.isContextLost()||ht(`shader`,t),!1}return!0}if(B.push(vt),!Ct()&&v)return gt;let wt=fe(r,t.fontFiles);B.push(()=>wt.dispose());let jt=()=>Ve(e.clientWidth),X=()=>Ue(e.clientWidth,J.devicePixelRatio,Xe-96),Mt=()=>`${o.sublines}|${jt()}|${X()}`;function Lt(){return v||!H||Mt()===ot?Promise.resolve():(st??=Rt().finally(()=>{st=null}),st)}async function Rt(){let e=Mt(),t=X(),n=jt(),i=o.sublines;try{let a=!1;if(i){try{await wt.load([600,n?400:300])}catch{a=!0}if(v)return}let o=await Ze({doc:r,svgText:c,width:t,pad:An,sublines:i,compact:n,font:wt.family,copy:s,isAborted:()=>v});if(v||!o||!H)return;at?.dispose(),at=Ee(Y,{w:o.W,h:o.H,data:o.data,internal:Y.RG16F,format:Y.RG,type:Y.FLOAT,filter:Y.LINEAR}),q={W:o.W,H:o.H,w:o.w,h:o.h,pad:o.pad,aspect:o.aspect,wordAspect:o.wordAspect,wordFrac:o.wordFrac,dimV:o.dimV},ot=e,lt=a,ct=null,Le=!0,Xn()}catch(e){ct=e}}function Wt(){ut=_e({D0:o.heroDist,d:o.textD,stepK:o.stepK}),dt=ve(ut),ft?.dispose(),ft=Ee(Y,{w:ut.N,h:1,data:ut.lut,internal:Y.R32F,format:Y.RED,type:Y.FLOAT,filter:Y.NEAREST})}function Gt(){v||p||V||(I.intro.t=0,I.intro.playing=!0,I.drag.az=I.drag.el=0,ue=!1)}function Kt(){v||(le=!0,I.intro.t=1,I.intro.playing=!1,j=1,Xn())}function qt(e,t,n){if(p)Object.assign(I.cam,p);else{if(V){let{intro:e,pointer:t,drag:n}=I;e.t=1,e.playing=!1,t.sx=t.sy=0,n.active||(n.az=n.el=n.vaz=n.vel=0),j=1}ne(I,o,e,t,V,n)}}let Z=He.signal,rn=null,sn=()=>rn??=e.getBoundingClientRect(),cn=n=>{let{drag:r}=I;r.pending=!1,r.active=!0,r.lastX=n.clientX,r.lastY=n.clientY,r.vaz=r.vel=0;try{e.setPointerCapture(n.pointerId)}catch{}t.onDragChange?.(!0)},Pn=e=>{let{drag:n}=I;n.pointerId=-1,n.pending=!1,n.active&&(n.active=!1,e&&(n.vaz=n.vel=0),n.releasedAt=J.performance.now()/1e3,t.onDragChange?.(!1),Xn())};J.addEventListener(`pointermove`,e=>{let{drag:t}=I;if(e.pointerId===t.pointerId){if(t.pending){let n=oe(e.clientX-t.startX,e.clientY-t.startY);n===`orbit`?cn(e):n===`scroll`&&Pn(!0)}else t.active&&(ae(I,e.clientX-t.lastX,e.clientY-t.lastY,o.heroEl),t.lastX=e.clientX,t.lastY=e.clientY,Xn())}if(e.pointerType===`touch`||F.size>0)return;let n=sn();n.width<=0||n.height<=0||re(I,y((e.clientX-n.left)/n.width*2-1,-1,1),y((e.clientY-n.top)/n.height*2-1,-1,1),o.parallaxSettle)},{signal:Z}),e.addEventListener(`pointerdown`,e=>{let{drag:t}=I;p||F.size>0||e.isPrimary&&e.button===0&&t.pointerId===-1&&(t.pointerId=e.pointerId,t.startX=e.clientX,t.startY=e.clientY,e.pointerType===`touch`?t.pending=!0:cn(e))},{signal:Z}),e.addEventListener(`pointerup`,e=>{e.pointerId===I.drag.pointerId&&Pn(!1)},{signal:Z}),e.addEventListener(`pointercancel`,e=>{e.pointerId===I.drag.pointerId&&Pn(!0)},{signal:Z}),e.addEventListener(`pointerleave`,()=>{!I.drag.active&&o.parallaxSettle<=0&&(I.pointer.x=0,I.pointer.y=0)},{signal:Z});function Fn(){if(h===null){let t=Pt(e.clientWidth,e.clientHeight,J.devicePixelRatio,o.maxPixels,1,!1,Xe);Et(L,t.w*t.h),Tt(L,Ft(e.clientWidth,e.clientHeight,J.devicePixelRatio,o.maxPixels,Ve(e.clientWidth),Xe))}let t=CELL.fit(e.clientWidth,e.clientHeight);(e.width!==t.bw||e.height!==t.bh)&&(e.width=t.bw,e.height=t.bh);let n=Math.max(8,t.w),r=Math.max(8,t.h);if(!(U&&U.w===n&&U.h===r)){U?.dispose(),Qe?.dispose(),W?.dispose(),G.forEach(e=>e.dispose()),U=null,Qe=null,W=null,G=[],U=we(Y,n,r);for(let[e,t]of It(n,r))G.push(we(Y,e,t))}}function In(t,n){if(!o.textSharp||!o.textOn||!(n>0)||!$e||t.w===e.width&&t.h===e.height)return null;try{W??=Te(Y,t)}catch(e){if(!Y.isContextLost())$e=!1;else throw e}return W}function Ln(){W?.dispose(),W=null}let Rn=()=>h===null&&o.adaptive;function zn(e){if(!Rn())return;let t=ye&&Q()<_n;Nt(L,e,t)&&(z=!0)}let Bn=(()=>{let e=[],t=0,n=0,r=!0,i=()=>void 0,a=new Promise(e=>i=e),o=()=>{r=!1,J.cancelAnimationFrame(t),J.clearTimeout(n),i()},s=n=>{e.push(n),e.length>vn&&i(),e.length<yn&&(t=J.requestAnimationFrame(s))};return h===null?(n=J.setTimeout(i,bn),t=J.requestAnimationFrame(s),B.push(o)):o(),{enough:a,read(){if(!r)return;o();let t=xt(e);t!==null&&St(L,t)}}})();function Vn(t){Y.bindFramebuffer(Y.FRAMEBUFFER,t?t.fbo:null),Y.viewport(0,0,t?t.w:e.width,t?t.h:e.height),H.tri.draw()}function Hn(t,n,r){let i=Y,{pre:a,down:s,up:c}=H,l=q,u=r.sharp??null,d=u&&H.compSharp||H.comp,f=u?o.textGlow*r.text:0;a.use(),a.set({uTex:{tex:t.tex,unit:0},uTexel:[1/t.w,1/t.h],uOutRes:[G[0].w,G[0].h],uThreshold:o.bloomThreshold,uKnee:.5,uTextGlow:f,uTextColor:Sn,uAccentColor:Cn}),Vn(G[0]),s.use();for(let e=1;e<G.length;e++){let t=G[e-1],n=G[e];s.set({uTex:{tex:t.tex,unit:0},uTexel:[1/t.w,1/t.h],uOutRes:[n.w,n.h]}),Vn(n)}i.enable(i.BLEND),i.blendFunc(i.ONE,i.ONE),c.use();for(let e=G.length-2;e>=0;e--){let t=G[e+1],n=G[e];c.set({uTex:{tex:t.tex,unit:0},uTexel:[1/t.w,1/t.h],uOutRes:[n.w,n.h],uWeight:1}),Vn(n)}i.disable(i.BLEND),d.use(),d.set({uScene:{tex:t.tex,unit:0},uBloom:{tex:G[0].tex,unit:1},uLogoSdf:{tex:at.tex,unit:2},uRes:[e.width,e.height],uCell:CELL.px,uExposure:o.exposure,uBloomGain:o.bloom/G.length,uGrain:r.grain,uVignette:o.vignette,uTime:n,uFade:r.fade,uTextSolid:r.text,uTextColor:Sn,uAccentColor:Cn,uRefOn:+!!o.showRef,uSdfMax:l.pad,uTanHalf:R.tanHalf,uShift:R.shift,uLogoUvScale:[l.w/l.W,l.h/l.H],uLogoRect:R.logoRect}),u&&d.set({uText:{tex:u.tex,unit:3},uSeen:{tex:u.seen,unit:4},uSceneRes:[t.w,t.h],uSdfRes:[l.W,l.H],uTextStep:Ge(R,l,t.w,t.h),uTextTrust:qe(R.tanHalf[0],ut.tEinstein,t.w),uTextGlow:f,uDimV:l.dimV,uDimLevel:jn,uSoftOn:+!!o.showSoft}),r.over&&(i.enable(i.BLEND),i.blendFunc(i.ONE,i.ONE)),Vn(null),i.disable(i.BLEND)}function Un(e,t){let n=Y,r=H.grain;r.use(),n.enable(n.BLEND),n.blendFunc(n.ONE,n.ONE),r.set({uGrain:e,uTime:t,uSign:1}),Vn(null),n.blendEquation(n.FUNC_REVERSE_SUBTRACT),r.set({uGrain:e,uTime:t,uSign:-1}),Vn(null),n.blendEquation(n.FUNC_ADD),n.disable(n.BLEND)}function Wn(e,t){return rt??=Fe(R.tanHalf,o.roll,ze(o)),Be({fall:e,hand:t,framing:rt,tanHalf:R.tanHalf,hole:[-R.shift[0]/R.tanHalf[0],-R.shift[1]/R.tanHalf[1]],screens:pe,fallScreens:me,hero:o})}function Gn(t,r,i){r=LAND.tick(r);let s=Y,{well:c,candle:l,wick:u,box:d,line:f}=H,p=U;Qe??=De(s,p);let m=jt()?`light`:`full`;if(K?.detail!==m){K?.dispose();let e=an(m),{horizon:t,photon:n,diskIn:r,diskOut:i}=e.rings;K=Object.assign(ke(s,{...e,layout:[3]}),{detail:m,vertexRings:[e.ringMax],ringIds:[t,n,r,i],radials:e.radials})}let{pointer:h,drag:g}=I,_=t.settle*(Dn[0]*Math.sin(r*.23)+h.sx*o.parallaxAz+g.az),v=t.el+t.settle*(Dn[1]*Math.sin(r*.17+1)-h.sy*o.parallaxEl+g.el),b=Ne(_,t.settle>0?y(v,On,kn):t.el,t.dist,o.roll),x={uCamPos:b.pos,uCamRight:b.right,uCamUp:b.up,uCamFwd:b.fwd,uTanHalf:R.tanHalf,uShift:[-t.centre[0]*R.tanHalf[0],-t.centre[1]*R.tanHalf[1]]},S=p.w/Math.max(e.clientWidth,1),C=[p.w,p.h];s.bindFramebuffer(s.FRAMEBUFFER,Qe.fbo),s.viewport(0,0,p.w,p.h),s.depthMask(!0),s.clearColor(0,0,0,0),s.clearDepth(1),s.clear(s.COLOR_BUFFER_BIT|s.DEPTH_BUFFER_BIT),s.enable(s.DEPTH_TEST),s.depthFunc(s.LEQUAL),s.disable(s.BLEND),c.use(),c.set({...x,uPx:S*2.6,uRadials:K.radials,uTurn:-((r/360+t.swirl/(2*Math.PI))*K.radials%1),uLand:0,uRuled:1,uPlot:LAND.plot,uCols:LAND.cols,uRingMax:LAND.ringMax=Math.max(...K.vertexRings),uRingIds:K.ringIds,uWeights:[En(a.ring),En(a.horizon),En(a.photon),En(a.disk)],uRadialWeight:En(a.radial)*1.15,uDiskOut:n.diskOut,uEdge:n.edge,uInner:t.inner,uOuter:LAND.edge(t.outer),uFront:Math.max(t.front,Math.min(1,LAND.now*12)),uFogFrom:t.dist,uEmber:.05,uRes:C,uInk:wn,uAccent:Cn}),LAND.open()&&K.draw();if(LAND.now>0){s.disable(s.DEPTH_TEST);s.enable(s.BLEND);s.blendFunc(s.ONE,s.ONE);c.set({uLand:1,uTurn:0,uRuled:LAND.ruled()});K.draw();s.disable(s.BLEND);s.enable(s.DEPTH_TEST)}let w=t.candles>0?un(it,r,{head:t.candles,rise:6,travel:t.flow},b.pos,b.fwd):0;w>0&&(s.enable(s.BLEND),s.blendFuncSeparate(s.ONE,s.ONE_MINUS_SRC_ALPHA,s.ZERO,s.ONE),f.setInstances(it.wicks,w),u.use(),u.set({...x,uPx:S*2.6,uRes:C,uInk:wn}),f.draw(),s.enable(s.CULL_FACE),d.setInstances(it.bodies,w),l.use(),l.set({...x,uRes:C,uFall:Cn,uRise:Tn,uGain:1.25}),d.draw(),s.disable(s.CULL_FACE)),s.disable(s.DEPTH_TEST),s.disable(s.BLEND),Hn(p,r,{fade:t.light*j*j*(3-2*j),grain:i?0:o.grain*t.light,text:0,over:i})}function Kn(){Y.bindFramebuffer(Y.FRAMEBUFFER,null),Y.clearColor(0,0,0,1),Y.clear(Y.COLOR_BUFFER_BIT)}let Q=()=>de>=1?1+M:de;function qn(n,r){let i=Y,a=H.scene;tt?nt=0:W&&(nt+=r)>Mn&&Ln(),tt=!1,Le&&=(R=We(e.clientWidth,e.clientHeight,o,q),rt=null,Lt(),!1),z&&=(Fn(),!1),Ie&&=(Wt(),!1);let s=!p&&!V,c=Q();s&&N!==c&&(N=c>=1&&!he?1:Re(N,c,r));LAND.fall=Math.min(N,1);let l=s?te(Math.min(N,1),o):ee,u=!s||N<_n;u!==ye&&(ye=u,u?xe&&=(h===null&&At(L,xe)&&(z=!0,Je=!0),null):xe=kt(L)),qt(r,n,l),!ue&&!I.intro.playing&&(ue=!0,t.onIntroEnd?.()),ce=n-ie;let d=m??ce;p||(j=Math.min(1,j+r/1.6));let f=s&&he?Wn(Math.min(N,1),Math.max(N-1,0)):null;if(ge=f!==null&&N>=1,f&&ge){Gn(f,d,!1),k++;return}if(s&&N>=1){Kn(),k++;return}let g=I.cam,_=U,v=q,y=ut,x=In(_,l.text),C=w(0,o.heroEl,o.heroDist,o.roll),T=S(C.pos),E=w(g.az,o.heroEl+g.el,o.heroDist*g.dist,o.roll),[D,O,A,ne]=R.logoRect,re=Math.hypot(Math.abs(D)+A*1.1,Math.abs(O)+ne*1.6)*(o.heroDist+Math.max(o.textD,0))*1.03+1,ae=Math.max(o.diskOut,Math.hypot(re,o.textD),o.heroDist*g.dist)+1,oe=[v.w/v.W,v.h/v.H],se=R.logoW/(2*R.tanHalf[0])*_.w,le=Math.hypot(g.az,g.el)+Math.abs(g.dist-1)*40,de=o.ghost+(o.ghostAway-o.ghost)*b(3,16,le),fe={uRes:[_.w,_.h],uTime:d,uCamPos:E.pos,uCamRight:E.right,uCamUp:E.up,uCamFwd:E.fwd,uTanHalf:R.tanHalf,uShift:R.shift,uStepK:o.stepK,uFar:ae,uMaxSteps:o.maxSteps,uDiskIn:o.diskIn,uDiskOut:o.diskOut,uDiskGain:o.diskGain,uDiskSpeed:o.diskSpeed,uDiskOpacity:o.diskOpacity,uDoppler:o.doppler,uTurb:o.turb,uRings:o.rings,uSpin:o.spin,uDiskFalloff:o.diskFalloff,uDiskHeat:o.diskHeat,uHeroN:T,uHeroR:C.right,uHeroU:C.up,uTextD:o.textD,uTextOn:+!!o.textOn,uTextRmax:re,uTextOpacity:o.textOpacity*l.text,uGhost:de,uLogoRect:R.logoRect,uLogoUvScale:oe,uSdfMax:v.pad,uSdfAA:Math.max(1,v.w/se),uDimV:v.dimV,uDimLevel:jn,uTextColor:Sn,uAccentColor:Cn,uLogoSdf:{tex:at.tex,unit:0},uLut:{tex:ft.tex,unit:1},uLutParams:[y.k,(y.N-1)/y.uMax,y.N-1],uStarGain:o.stars,uDustGain:o.dust,uNebula:o.nebula},M=f!==null&&f.light>0,pe=e=>{i.disable(i.BLEND),a.use(),a.set(fe),a.set({uTextGlow:e?0:o.textGlow*l.text}),Vn(e??_),Hn(_,d,{grain:M?0:o.grain*l.light,fade:j*j*(3-2*j)*l.light,text:l.text,sharp:e})};if(x&&!et){for(let e=0;e<8&&i.getError()!==i.NO_ERROR;e++);pe(x),et=!0,i.getError()!==i.NO_ERROR&&!i.isContextLost()&&($e=!1,Ln(),x=null,pe(null))}else pe(x);tt=x!==null,M&&(Gn(f,d,!0),Un(o.grain*Math.max(l.light,f.light),d)),k++}function Jn(e){D=0,rn=null;let n=Oe;if(Oe=!1,!H||Y.isContextLost()){A=e;return}if(!n&&!ge&&!V&&Rn()&&k<g&&!Dt(L,e-A)){D=J.requestAnimationFrame(Jn);return}let r=e-A;A=e,Je=!1,O=!0;try{try{ge?Ot(L):zn(r),qn(e/1e3,Math.min(r/1e3,.1))}catch(e){Y.isContextLost()||ht(`render`,e);return}je({ok:!0}),T||(T=!0,t.onPresent?.()),L.verdict!==null&&!P&&(P=!0,t.onSlow?.())}finally{O=!1}v||(p||V||he||N!==1||Q()!==1||$(hn,!0),ge&&Ae&&N===Q()&&$(gn,!0),F.size>0||k>=g||(V?Yn():D=J.requestAnimationFrame(Jn)))}function Yn(){v||!C||F.size>0||D||O||k>=g||(!V||Je)&&(Ot(L,!T),D=J.requestAnimationFrame(e=>{A>=0&&(ie+=(e-A)/1e3),A=e,Oe=!0,Jn(e)}))}function Xn(){Je=!0,Yn()}function $(e,t){v||F.has(e)===t||(t?F.add(e):F.delete(e),F.size>0?(D&&J.cancelAnimationFrame(D),D=0,I.pointer.seen=!1,Pn(!0)):Yn(),pt())}let Zn=new J.IntersectionObserver(e=>{let t=e[e.length-1];!t.isIntersecting&&ge&&H&&!Y.isContextLost()&&Kn(),$(dn,!t.isIntersecting),Ae=t.isIntersecting&&t.intersectionRatio<xn,Ae||$(gn,!1)},{threshold:[0,xn]});Zn.observe(e),B.push(()=>Zn.disconnect()),r.addEventListener(`visibilitychange`,()=>$(fn,r.hidden),{signal:Z}),r.hidden&&F.add(fn);let Qn=()=>$(pn,e.clientWidth<1||e.clientHeight<1),$n=new J.ResizeObserver(()=>{Le=!0,z=!0,rn=null,Qn(),Xn()});$n.observe(e),B.push(()=>$n.disconnect()),(e.clientWidth<1||e.clientHeight<1)&&F.add(pn),Ke?.addEventListener(`change`,e=>{v||e.matches===V||(V=e.matches,Xn(),pt())},{signal:Z}),e.addEventListener(`webglcontextlost`,e=>{e.preventDefault(),yt(),T=!1,$(mn,!0)},{signal:Z}),e.addEventListener(`webglcontextrestored`,()=>{Ct()&&er()},{signal:Z});async function er(){await Promise.all([Lt(),Bn.enough]),Bn.read(),!v&&H&&(!at||!q?ht(`asset`,ct??`the lockup was not built`):(C||(C=!0,o.intro&&!le&&Gt()),Je=!0,$(mn,!1),F.size>0&&je({ok:!0}),pt(),Yn()))}return H&&er(),{ready:Pe,state:Ye,destroy:mt,setPaused(e,t=`page`){$(t,e)},setParams(e){if(v)return;let t=l(e);Object.assign(o,t);let n=u(t);n.has(`lut`)&&(Ie=!0),n.has(`layout`)&&(Le=!0),n.has(`targets`)&&(z=!0),n.has(`lockup`)&&Lt(),Xn()},resize(){v||(Le=!0,z=!0,Xn())},playIntro:Gt,skipIntro:Kt,setScroll(e,{immediate:t=!1,handoff:n,handoffScreens:r,fallScreens:i}={}){if(v||!Number.isFinite(e))return;de=y(e,0,1),n!==void 0&&Number.isFinite(n)&&(he=!0,M=y(n,0,1),r!==void 0&&Number.isFinite(r)&&(pe=y(r,0,4)),i!==void 0&&Number.isFinite(i)&&(me=y(i,0,8)));let a=Q(),o=a>=2&&N<1||a<1&&N-a>1;(t||o||a>=1&&!he)&&(Oe=!0),(t||!T)&&(N=Q()),F.has(dn)&&N!==Q()&&(N=Q(),H&&!Y.isContextLost()&&Kn()),(he||Q()!==1)&&$(hn,!1),Yn()}}}var Fn=f({mountHero:()=>In});function In(e,t={}){let n=e.ownerDocument,r=n.defaultView,i=n.createElement(`canvas`);i.setAttribute(`aria-hidden`,`true`);let a=i.style;a.position=`absolute`,a.inset=`0`,a.width=`100%`,a.height=`100%`,a.imageRendering=`pixelated`,a.display=`block`,a.cursor=`grab`,a.touchAction=`pan-y pinch-zoom`,e.append(i),e.dataset.heroState=`loading`;let o=!1,s=Pn(i,{...t,onDragChange(n){e.toggleAttribute(`data-hero-dragging`,n),a.cursor=n?`grabbing`:`grab`,t.onDragChange?.(n)},onStatus(n,r){o||(n===`failed`?(e.dataset.heroState=`failed`,e.dataset.heroReason=r?.reason??``):n===`lost`?e.dataset.heroState=`lost`:n!==`loading`&&n!==`destroyed`&&(e.dataset.heroState=`ready`)),t.onStatus?.(n,r)}});s.ready.then(t=>{o||t.ok||(e.dataset.heroState=`failed`,e.dataset.heroReason=t.reason)});let c=null;let l=null;return t.expose&&r&&(l={hero:s,get frames(){return s.state.frames},get cam(){return s.state.cam},get layout(){return s.state.layout},get lut(){return s.state.lut},get params(){return s.state.params},playIntro:()=>s.playIntro()},r.__bh=l),{hero:s,canvas:i,destroy(){o||(o=!0,c?.destroy(),c=null,s.destroy(),i.remove(),delete e.dataset.heroState,delete e.dataset.heroReason,e.removeAttribute(`data-hero-dragging`),l&&r&&r.__bh===l&&delete r.__bh)}}}
+`,f=t.debug??{},p=f.camera?{...f.camera}:null,m=f.time??null,h=f.scale!=null&&f.scale>0?f.scale:null,g=f.frameLimit??1/0,_=`loading`,v=!1,x=null,C=!1,T=!1,D=0,O=!1,k=0,A=-1,ie=0,ce=0,j=+!!p,le=!1,ue=!1,de=0,M=0,pe=0,me=0,he=!1,N=0,ge=!1,ye=!0,xe=null,Oe=!1,P=!1,Ae=!1,F=new Set,je=()=>void 0,Me=!1,Pe=new Promise(e=>{je=t=>{Me||(Me=!0,e(t))}}),I=E(),L=bt(h??1),R={tanHalf:[1,1],shift:[0,0],logoRect:[0,0,1,1],logoW:1,cssW:1,cssH:1},z=!0,Ie=!0,Le=!0,He=new AbortController,B=[],Ke=t.reducedMotion===void 0?i?.matchMedia(`(prefers-reduced-motion: reduce)`)??null:null,V=t.reducedMotion??Ke?.matches??!1,Je=!0,Ye={get status(){return _},get frames(){return k},get cam(){return{...I.cam}},get layout(){return structuredClone(R)},get lut(){return dt},get params(){return{...o}},get render(){return{canvasWidth:e.width,canvasHeight:e.height,width:U?.w??0,height:U?.h??0,scale:L.scale,floor:L.floor,rate:L.halfRate?`half`:`full`,refresh:L.refresh,frameMs:L.ema,sharpText:tt,proven:L.proven,verdict:L.verdict}},get lockup(){return q?{...q,key:ot,fontFallback:lt}:null},get intro(){return{...I.intro}},get dragging(){return I.drag.active},get reducedMotion(){return V},get scroll(){return{target:de,now:Math.min(N,1),handoff:{target:M,now:Math.max(N-1,0)}}},get holds(){return[...F]},get clock(){return ce}},H=null,Xe=2048,U=null,Qe=null,W=null,$e=!0,et=!1,tt=!1,nt=0,G=[],K=null,rt=null,it=ln(),q=null,at=null,ot=``,st=null,ct=null,lt=!1,ut=null,dt=null,ft=null;function pt(){let e=x?`failed`:v?`destroyed`:F.has(mn)?`lost`:C?F.size>0?`paused`:V?`static`:`running`:`loading`;e!==_&&(_=e,t.onStatus?.(e,x??void 0))}function mt(){if(!v){v=!0,He.abort(),D&&i?.cancelAnimationFrame(D),D=0,I.drag.pointerId=-1,I.drag.pending=!1,I.drag.active&&(I.drag.active=!1,t.onDragChange?.(!1));for(let e=B.length-1;e>=0;e--)B[e]();B.length=0,F.clear(),je({ok:!1,reason:`destroyed`}),pt()}}function ht(e,t){v||(x={reason:e,detail:t===void 0?void 0:Nn(t)},je({ok:!1,...x}),mt())}let gt={ready:Pe,state:Ye,destroy:mt,setPaused:()=>void 0,setParams:()=>void 0,resize:()=>void 0,playIntro:()=>void 0,skipIntro:()=>void 0,setScroll:()=>void 0},_t=i?e.getContext(`webgl2`,{antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:`high-performance`,failIfMajorPerformanceCaveat:!t.allowSoftware}):null;if(!i||!_t)return ht(`no-webgl2`),gt;let J=i,Y=_t;if(Y.isContextLost())return ht(`context-lost`),gt;B.push(()=>Y.getExtension(`WEBGL_lose_context`)?.loseContext());function vt(){if(U?.dispose(),Qe?.dispose(),W?.dispose(),K?.dispose(),G.forEach(e=>e.dispose()),at?.dispose(),ft?.dispose(),H)for(let e of Object.values(H))e?.dispose();yt()}function yt(){H=null,U=null,Qe=null,W=null,$e=!0,et=!1,K=null,G=[],at=null,ft=null,ot=``,Ie=!0,z=!0,Le=!0}function Ct(){if(!t.allowSoftware&&be(Y))return ht(`software`),!1;if(!Y.getExtension(`EXT_color_buffer_float`)&&!Y.getExtension(`EXT_color_buffer_half_float`))return ht(`no-float-targets`),!1;Xe=Y.getParameter(Y.MAX_TEXTURE_SIZE),Y.disable(Y.DEPTH_TEST);let e=[];try{let t=t=>(e.push(t),t),n=(e,n=zt)=>t(Se(Y,n,e)),r=e=>{try{return n(e)}catch(e){if(Y.isContextLost())throw e;return $e=!1,null}},i=t(Ce(Y)),a=it.bodies.length/15;H={tri:i,scene:n(Bt),pre:n(Vt),down:n(Ht),up:n(Ut),comp:n(Jt),compSharp:r(Yt),grain:n(Xt),well:n(Qt,Zt),candle:n(en,$t),wick:n(nn,tn),box:t(ke(Y,{...on(),layout:[3,3,2],instances:{layout:[4,4,1,4,2],capacity:a}})),line:t(ke(Y,{vertices:new Float32Array([0,-1,1,-1,1,1,0,1]),indices:new Uint16Array([0,1,2,0,2,3]),layout:[2],instances:{layout:[3,3,1,4,1],capacity:a}}))}}catch(t){return e.forEach(e=>e.dispose()),Y.isContextLost()||ht(`shader`,t),!1}return!0}if(B.push(vt),!Ct()&&v)return gt;let wt=fe(r,t.fontFiles);B.push(()=>wt.dispose());let jt=()=>Ve(e.clientWidth),X=()=>Ue(e.clientWidth,J.devicePixelRatio,Xe-96),Mt=()=>`${o.sublines}|${jt()}|${X()}`;function Lt(){return v||!H||Mt()===ot?Promise.resolve():(st??=Rt().finally(()=>{st=null}),st)}async function Rt(){let e=Mt(),t=X(),n=jt(),i=o.sublines;try{let a=!1;if(i){try{await wt.load([600,n?400:300])}catch{a=!0}if(v)return}let o=await Ze({doc:r,svgText:c,width:t,pad:An,sublines:i,compact:n,font:wt.family,copy:s,isAborted:()=>v});if(v||!o||!H)return;at?.dispose(),at=Ee(Y,{w:o.W,h:o.H,data:o.data,internal:Y.RG16F,format:Y.RG,type:Y.FLOAT,filter:Y.LINEAR}),q={W:o.W,H:o.H,w:o.w,h:o.h,pad:o.pad,aspect:o.aspect,wordAspect:o.wordAspect,wordFrac:o.wordFrac,dimV:o.dimV},ot=e,lt=a,ct=null,Le=!0,Xn()}catch(e){ct=e}}function Wt(){ut=_e({D0:o.heroDist,d:o.textD,stepK:o.stepK}),dt=ve(ut),ft?.dispose(),ft=Ee(Y,{w:ut.N,h:1,data:ut.lut,internal:Y.R32F,format:Y.RED,type:Y.FLOAT,filter:Y.NEAREST})}function Gt(){v||p||V||(I.intro.t=0,I.intro.playing=!0,I.drag.az=I.drag.el=0,ue=!1)}function Kt(){v||(le=!0,I.intro.t=1,I.intro.playing=!1,j=1,Xn())}function qt(e,t,n){if(p)Object.assign(I.cam,p);else{if(V){let{intro:e,pointer:t,drag:n}=I;e.t=1,e.playing=!1,t.sx=t.sy=0,n.active||(n.az=n.el=n.vaz=n.vel=0),j=1}ne(I,o,e,t,V,n)}}let Z=He.signal,rn=null,sn=()=>rn??=e.getBoundingClientRect(),cn=n=>{let{drag:r}=I;r.pending=!1,r.active=!0,r.lastX=n.clientX,r.lastY=n.clientY,r.vaz=r.vel=0;try{e.setPointerCapture(n.pointerId)}catch{}t.onDragChange?.(!0)},Pn=e=>{let{drag:n}=I;n.pointerId=-1,n.pending=!1,n.active&&(n.active=!1,e&&(n.vaz=n.vel=0),n.releasedAt=J.performance.now()/1e3,t.onDragChange?.(!1),Xn())};J.addEventListener(`pointermove`,e=>{let{drag:t}=I;if(e.pointerId===t.pointerId){if(t.pending){let n=oe(e.clientX-t.startX,e.clientY-t.startY);n===`orbit`?cn(e):n===`scroll`&&Pn(!0)}else t.active&&(ae(I,e.clientX-t.lastX,e.clientY-t.lastY,o.heroEl),t.lastX=e.clientX,t.lastY=e.clientY,Xn())}if(e.pointerType===`touch`||F.size>0)return;let n=sn();n.width<=0||n.height<=0||re(I,y((e.clientX-n.left)/n.width*2-1,-1,1),y((e.clientY-n.top)/n.height*2-1,-1,1),o.parallaxSettle)},{signal:Z}),e.addEventListener(`pointerdown`,e=>{let{drag:t}=I;p||F.size>0||e.isPrimary&&e.button===0&&t.pointerId===-1&&(t.pointerId=e.pointerId,t.startX=e.clientX,t.startY=e.clientY,e.pointerType===`touch`?t.pending=!0:cn(e))},{signal:Z}),e.addEventListener(`pointerup`,e=>{e.pointerId===I.drag.pointerId&&Pn(!1)},{signal:Z}),e.addEventListener(`pointercancel`,e=>{e.pointerId===I.drag.pointerId&&Pn(!0)},{signal:Z}),e.addEventListener(`pointerleave`,()=>{!I.drag.active&&o.parallaxSettle<=0&&(I.pointer.x=0,I.pointer.y=0)},{signal:Z});function Fn(){if(h===null){let t=Pt(e.clientWidth,e.clientHeight,J.devicePixelRatio,o.maxPixels,1,!1,Xe);Et(L,t.w*t.h),Tt(L,Ft(e.clientWidth,e.clientHeight,J.devicePixelRatio,o.maxPixels,Ve(e.clientWidth),Xe))}let t=CELL.fit(e.clientWidth,e.clientHeight);(e.width!==t.bw||e.height!==t.bh)&&(e.width=t.bw,e.height=t.bh);let n=Math.max(8,t.w),r=Math.max(8,t.h);if(!(U&&U.w===n&&U.h===r)){U?.dispose(),Qe?.dispose(),W?.dispose(),G.forEach(e=>e.dispose()),U=null,Qe=null,W=null,G=[],U=we(Y,n,r);for(let[e,t]of It(n,r))G.push(we(Y,e,t))}}function In(t,n){if(!o.textSharp||!o.textOn||!(n>0)||!$e||t.w===e.width&&t.h===e.height)return null;try{W??=Te(Y,t)}catch(e){if(!Y.isContextLost())$e=!1;else throw e}return W}function Ln(){W?.dispose(),W=null}let Rn=()=>h===null&&o.adaptive;function zn(e){if(!Rn())return;let t=ye&&Q()<_n;Nt(L,e,t)&&(z=!0)}let Bn=(()=>{let e=[],t=0,n=0,r=!0,i=()=>void 0,a=new Promise(e=>i=e),o=()=>{r=!1,J.cancelAnimationFrame(t),J.clearTimeout(n),i()},s=n=>{e.push(n),e.length>vn&&i(),e.length<yn&&(t=J.requestAnimationFrame(s))};return h===null?(n=J.setTimeout(i,bn),t=J.requestAnimationFrame(s),B.push(o)):o(),{enough:a,read(){if(!r)return;o();let t=xt(e);t!==null&&St(L,t)}}})();function Vn(t){Y.bindFramebuffer(Y.FRAMEBUFFER,t?t.fbo:null),Y.viewport(0,0,t?t.w:e.width,t?t.h:e.height),H.tri.draw()}function Hn(t,n,r){let i=Y,{pre:a,down:s,up:c}=H,l=q,u=r.sharp??null,d=u&&H.compSharp||H.comp,f=u?o.textGlow*r.text:0;a.use(),a.set({uTex:{tex:t.tex,unit:0},uTexel:[1/t.w,1/t.h],uOutRes:[G[0].w,G[0].h],uThreshold:o.bloomThreshold,uKnee:.5,uTextGlow:f,uTextColor:Sn,uAccentColor:Cn}),Vn(G[0]),s.use();for(let e=1;e<G.length;e++){let t=G[e-1],n=G[e];s.set({uTex:{tex:t.tex,unit:0},uTexel:[1/t.w,1/t.h],uOutRes:[n.w,n.h]}),Vn(n)}i.enable(i.BLEND),i.blendFunc(i.ONE,i.ONE),c.use();for(let e=G.length-2;e>=0;e--){let t=G[e+1],n=G[e];c.set({uTex:{tex:t.tex,unit:0},uTexel:[1/t.w,1/t.h],uOutRes:[n.w,n.h],uWeight:1}),Vn(n)}i.disable(i.BLEND),d.use(),d.set({uScene:{tex:t.tex,unit:0},uBloom:{tex:G[0].tex,unit:1},uLogoSdf:{tex:at.tex,unit:2},uRes:[e.width,e.height],uCell:CELL.px,uExposure:o.exposure,uBloomGain:o.bloom/G.length,uGrain:r.grain,uVignette:o.vignette,uTime:n,uFade:r.fade,uTextSolid:r.text,uTextColor:Sn,uAccentColor:Cn,uRefOn:+!!o.showRef,uSdfMax:l.pad,uTanHalf:R.tanHalf,uShift:R.shift,uLogoUvScale:[l.w/l.W,l.h/l.H],uLogoRect:R.logoRect}),u&&d.set({uText:{tex:u.tex,unit:3},uSeen:{tex:u.seen,unit:4},uSceneRes:[t.w,t.h],uSdfRes:[l.W,l.H],uTextStep:Ge(R,l,t.w,t.h),uTextTrust:qe(R.tanHalf[0],ut.tEinstein,t.w),uTextGlow:f,uDimV:l.dimV,uDimLevel:jn,uSoftOn:+!!o.showSoft}),r.over&&(i.enable(i.BLEND),i.blendFunc(i.ONE,i.ONE)),Vn(null),i.disable(i.BLEND)}function Un(e,t){let n=Y,r=H.grain;r.use(),n.enable(n.BLEND),n.blendFunc(n.ONE,n.ONE),r.set({uGrain:e,uTime:t,uSign:1}),Vn(null),n.blendEquation(n.FUNC_REVERSE_SUBTRACT),r.set({uGrain:e,uTime:t,uSign:-1}),Vn(null),n.blendEquation(n.FUNC_ADD),n.disable(n.BLEND)}function Wn(e,t){return rt??=Fe(R.tanHalf,o.roll,ze(o)),Be({fall:e,hand:t,framing:rt,tanHalf:R.tanHalf,hole:[-R.shift[0]/R.tanHalf[0],-R.shift[1]/R.tanHalf[1]],screens:pe,fallScreens:me,hero:o})}function Gn(t,r,i){r=LAND.tick(r);let s=Y,{well:c,candle:l,wick:u,box:d,line:f}=H,p=U;Qe??=De(s,p);let m=jt()?`light`:`full`;if(K?.detail!==m){K?.dispose();let e=an(m),{horizon:t,photon:n,diskIn:r,diskOut:i}=e.rings;K=Object.assign(ke(s,{...e,layout:[3]}),{detail:m,vertexRings:[e.ringMax],ringIds:[t,n,r,i],radials:e.radials})}let{pointer:h,drag:g}=I,_=t.settle*(Dn[0]*Math.sin(r*.23)+h.sx*o.parallaxAz+g.az),v=t.el+t.settle*(Dn[1]*Math.sin(r*.17+1)-h.sy*o.parallaxEl+g.el),b=Ne(_,t.settle>0?y(v,On,kn):t.el,t.dist,o.roll),x={uCamPos:b.pos,uCamRight:b.right,uCamUp:b.up,uCamFwd:b.fwd,uTanHalf:R.tanHalf,uShift:[-t.centre[0]*R.tanHalf[0],-t.centre[1]*R.tanHalf[1]],uDown:LAND.down?1:0},S=p.w/Math.max(e.clientWidth,1),C=[p.w,p.h];s.bindFramebuffer(s.FRAMEBUFFER,Qe.fbo),s.viewport(0,0,p.w,p.h),s.depthMask(!0),s.clearColor(0,0,0,0),s.clearDepth(1),s.clear(s.COLOR_BUFFER_BIT|s.DEPTH_BUFFER_BIT),s.enable(s.DEPTH_TEST),s.depthFunc(s.LEQUAL),s.disable(s.BLEND),c.use(),c.set({...x,uPx:S*2.6,uRadials:K.radials,uTurn:-((r/360+t.swirl/(2*Math.PI))*K.radials%1),uLand:0,uRuled:1,uPlot:LAND.plot,uCols:LAND.cols,uRingMax:LAND.ringMax=Math.max(...K.vertexRings),uRingIds:K.ringIds,uWeights:[En(a.ring),En(a.horizon),En(a.photon),En(a.disk)],uRadialWeight:En(a.radial)*1.15,uDiskOut:n.diskOut,uEdge:n.edge,uInner:t.inner,uOuter:LAND.edge(t.outer),uFront:Math.max(t.front,Math.min(1,LAND.now*12)),uFogFrom:t.dist,uEmber:.05,uRes:C,uInk:wn,uAccent:Cn}),LAND.open()&&K.draw();if(LAND.now>0){s.disable(s.DEPTH_TEST);s.enable(s.BLEND);s.blendFunc(s.ONE,s.ONE);c.set({uLand:1,uTurn:0,uRuled:LAND.ruled()});K.draw();s.disable(s.BLEND);s.enable(s.DEPTH_TEST)}let w=t.candles>0?un(it,r,{head:t.candles,rise:6,travel:t.flow},b.pos,b.fwd):0;w>0&&(s.enable(s.BLEND),s.blendFuncSeparate(s.ONE,s.ONE_MINUS_SRC_ALPHA,s.ZERO,s.ONE),f.setInstances(it.wicks,w),u.use(),u.set({...x,uPx:S*2.6,uRes:C,uInk:wn}),f.draw(),s.enable(s.CULL_FACE),d.setInstances(it.bodies,w),l.use(),l.set({...x,uRes:C,uFall:Cn,uRise:Tn,uGain:1.25}),d.draw(),s.disable(s.CULL_FACE)),s.disable(s.DEPTH_TEST),s.disable(s.BLEND),Hn(p,r,{fade:t.light*j*j*(3-2*j),grain:i?0:o.grain*t.light,text:0,over:i})}function Kn(){Y.bindFramebuffer(Y.FRAMEBUFFER,null),Y.clearColor(0,0,0,1),Y.clear(Y.COLOR_BUFFER_BIT)}let Q=()=>de>=1?1+M:de;function qn(n,r){let i=Y,a=H.scene;tt?nt=0:W&&(nt+=r)>Mn&&Ln(),tt=!1,Le&&=(R=We(e.clientWidth,e.clientHeight,o,q),rt=null,Lt(),!1),z&&=(Fn(),!1),Ie&&=(Wt(),!1);let s=!p&&!V,c=Q();s&&N!==c&&(N=c>=1&&!he?1:Re(N,c,r));LAND.fall=Math.min(N,1);let l=s?te(Math.min(N,1),o):ee,u=!s||N<_n;u!==ye&&(ye=u,u?xe&&=(h===null&&At(L,xe)&&(z=!0,Je=!0),null):xe=kt(L)),qt(r,n,l),!ue&&!I.intro.playing&&(ue=!0,t.onIntroEnd?.()),ce=n-ie;let d=m??ce;p||(j=Math.min(1,j+r/1.6));let f=s&&he?Wn(Math.min(N,1),Math.max(N-1,0)):null;if(ge=f!==null&&N>=1,f&&ge){Gn(f,d,!1),k++;return}if(s&&N>=1){Kn(),k++;return}let g=I.cam,_=U,v=q,y=ut,x=In(_,l.text),C=w(0,o.heroEl,o.heroDist,o.roll),T=S(C.pos),E=w(g.az,o.heroEl+g.el,o.heroDist*g.dist,o.roll),[D,O,A,ne]=R.logoRect,re=Math.hypot(Math.abs(D)+A*1.1,Math.abs(O)+ne*1.6)*(o.heroDist+Math.max(o.textD,0))*1.03+1,ae=Math.max(o.diskOut,Math.hypot(re,o.textD),o.heroDist*g.dist)+1,oe=[v.w/v.W,v.h/v.H],se=R.logoW/(2*R.tanHalf[0])*_.w,le=Math.hypot(g.az,g.el)+Math.abs(g.dist-1)*40,de=o.ghost+(o.ghostAway-o.ghost)*b(3,16,le),fe={uRes:[_.w,_.h],uTime:d,uCamPos:E.pos,uCamRight:E.right,uCamUp:E.up,uCamFwd:E.fwd,uTanHalf:R.tanHalf,uShift:R.shift,uStepK:o.stepK,uFar:ae,uMaxSteps:o.maxSteps,uDiskIn:o.diskIn,uDiskOut:o.diskOut,uDiskGain:o.diskGain,uDiskSpeed:o.diskSpeed,uDiskOpacity:o.diskOpacity,uDoppler:o.doppler,uTurb:o.turb,uRings:o.rings,uSpin:o.spin,uDiskFalloff:o.diskFalloff,uDiskHeat:o.diskHeat,uHeroN:T,uHeroR:C.right,uHeroU:C.up,uTextD:o.textD,uTextOn:+!!o.textOn,uTextRmax:re,uTextOpacity:o.textOpacity*l.text,uGhost:de,uLogoRect:R.logoRect,uLogoUvScale:oe,uSdfMax:v.pad,uSdfAA:Math.max(1,v.w/se),uDimV:v.dimV,uDimLevel:jn,uTextColor:Sn,uAccentColor:Cn,uLogoSdf:{tex:at.tex,unit:0},uLut:{tex:ft.tex,unit:1},uLutParams:[y.k,(y.N-1)/y.uMax,y.N-1],uStarGain:o.stars,uDustGain:o.dust,uNebula:o.nebula},M=f!==null&&f.light>0,pe=e=>{i.disable(i.BLEND),a.use(),a.set(fe),a.set({uTextGlow:e?0:o.textGlow*l.text}),Vn(e??_),Hn(_,d,{grain:M?0:o.grain*l.light,fade:j*j*(3-2*j)*l.light,text:l.text,sharp:e})};if(x&&!et){for(let e=0;e<8&&i.getError()!==i.NO_ERROR;e++);pe(x),et=!0,i.getError()!==i.NO_ERROR&&!i.isContextLost()&&($e=!1,Ln(),x=null,pe(null))}else pe(x);tt=x!==null,M&&(Gn(f,d,!0),Un(o.grain*Math.max(l.light,f.light),d)),k++}function Jn(e){D=0,rn=null;let n=Oe;if(Oe=!1,!H||Y.isContextLost()){A=e;return}if(!n&&!ge&&!V&&Rn()&&k<g&&!Dt(L,e-A)){D=J.requestAnimationFrame(Jn);return}let r=e-A;A=e,Je=!1,O=!0;try{try{ge?Ot(L):zn(r),qn(e/1e3,Math.min(r/1e3,.1))}catch(e){Y.isContextLost()||ht(`render`,e);return}je({ok:!0}),T||(T=!0,t.onPresent?.()),L.verdict!==null&&!P&&(P=!0,t.onSlow?.())}finally{O=!1}v||(p||V||he||N!==1||Q()!==1||$(hn,!0),ge&&Ae&&N===Q()&&$(gn,!0),F.size>0||k>=g||(V?Yn():D=J.requestAnimationFrame(Jn)))}function Yn(){v||!C||F.size>0||D||O||k>=g||(!V||Je)&&(Ot(L,!T),D=J.requestAnimationFrame(e=>{A>=0&&(ie+=(e-A)/1e3),A=e,Oe=!0,Jn(e)}))}function Xn(){Je=!0,Yn()}function $(e,t){v||F.has(e)===t||(t?F.add(e):F.delete(e),F.size>0?(D&&J.cancelAnimationFrame(D),D=0,I.pointer.seen=!1,Pn(!0)):Yn(),pt())}let Zn=new J.IntersectionObserver(e=>{let t=e[e.length-1];!t.isIntersecting&&ge&&H&&!Y.isContextLost()&&Kn(),$(dn,!t.isIntersecting),Ae=t.isIntersecting&&t.intersectionRatio<xn,Ae||$(gn,!1)},{threshold:[0,xn]});Zn.observe(e),B.push(()=>Zn.disconnect()),r.addEventListener(`visibilitychange`,()=>$(fn,r.hidden),{signal:Z}),r.hidden&&F.add(fn);let Qn=()=>$(pn,e.clientWidth<1||e.clientHeight<1),$n=new J.ResizeObserver(()=>{Le=!0,z=!0,rn=null,Qn(),Xn()});$n.observe(e),B.push(()=>$n.disconnect()),(e.clientWidth<1||e.clientHeight<1)&&F.add(pn),Ke?.addEventListener(`change`,e=>{v||e.matches===V||(V=e.matches,Xn(),pt())},{signal:Z}),e.addEventListener(`webglcontextlost`,e=>{e.preventDefault(),yt(),T=!1,$(mn,!0)},{signal:Z}),e.addEventListener(`webglcontextrestored`,()=>{Ct()&&er()},{signal:Z});async function er(){await Promise.all([Lt(),Bn.enough]),Bn.read(),!v&&H&&(!at||!q?ht(`asset`,ct??`the lockup was not built`):(C||(C=!0,o.intro&&!le&&Gt()),Je=!0,$(mn,!1),F.size>0&&je({ok:!0}),pt(),Yn()))}return H&&er(),{ready:Pe,state:Ye,destroy:mt,setPaused(e,t=`page`){$(t,e)},setParams(e){if(v)return;let t=l(e);Object.assign(o,t);let n=u(t);n.has(`lut`)&&(Ie=!0),n.has(`layout`)&&(Le=!0),n.has(`targets`)&&(z=!0),n.has(`lockup`)&&Lt(),Xn()},resize(){v||(Le=!0,z=!0,Xn())},playIntro:Gt,skipIntro:Kt,setScroll(e,{immediate:t=!1,handoff:n,handoffScreens:r,fallScreens:i}={}){if(v||!Number.isFinite(e))return;de=y(e,0,1),n!==void 0&&Number.isFinite(n)&&(he=!0,M=y(n,0,1),r!==void 0&&Number.isFinite(r)&&(pe=y(r,0,4)),i!==void 0&&Number.isFinite(i)&&(me=y(i,0,8)));let a=Q(),o=a>=2&&N<1||a<1&&N-a>1;(t||o||a>=1&&!he)&&(Oe=!0),(t||!T)&&(N=Q()),F.has(dn)&&N!==Q()&&(N=Q(),H&&!Y.isContextLost()&&Kn()),(he||Q()!==1)&&$(hn,!1),Yn()}}}var Fn=f({mountHero:()=>In});function In(e,t={}){let n=e.ownerDocument,r=n.defaultView,i=n.createElement(`canvas`);i.setAttribute(`aria-hidden`,`true`);let a=i.style;a.position=`absolute`,a.inset=`0`,a.width=`100%`,a.height=`100%`,a.imageRendering=`pixelated`,a.display=`block`,a.cursor=`grab`,a.touchAction=`pan-y pinch-zoom`,e.append(i),e.dataset.heroState=`loading`;let o=!1,s=Pn(i,{...t,onDragChange(n){e.toggleAttribute(`data-hero-dragging`,n),a.cursor=n?`grabbing`:`grab`,t.onDragChange?.(n)},onStatus(n,r){o||(n===`failed`?(e.dataset.heroState=`failed`,e.dataset.heroReason=r?.reason??``):n===`lost`?e.dataset.heroState=`lost`:n!==`loading`&&n!==`destroyed`&&(e.dataset.heroState=`ready`)),t.onStatus?.(n,r)}});s.ready.then(t=>{o||t.ok||(e.dataset.heroState=`failed`,e.dataset.heroReason=t.reason)});let c=null;let l=null;return t.expose&&r&&(l={hero:s,get frames(){return s.state.frames},get cam(){return s.state.cam},get layout(){return s.state.layout},get lut(){return s.state.lut},get params(){return s.state.params},playIntro:()=>s.playIntro()},r.__bh=l),{hero:s,canvas:i,destroy(){o||(o=!0,c?.destroy(),c=null,s.destroy(),i.remove(),delete e.dataset.heroState,delete e.dataset.heroReason,e.removeAttribute(`data-hero-dragging`),l&&r&&r.__bh===l&&delete r.__bh)}}}
 return { n: Fn, t: In };
 })();
 
@@ -942,6 +950,12 @@ const OPEN = 6;
 const CLOSE = [21, 11, 28, 38, 24, 32, 18, 36, 26, 46, 56, 40, 30, 45, 36, 54, 67, 55, 40, 59, 72, 58, 67, 81, 97];
 const UPPER = [3, 5, 4, 7, 3, 6, 2, 5, 3, 3, 6, 4, 3, 7, 2, 4, 6, 3, 4, 5, 6, 3, 7, 4, 2];
 const LOWER = [4, 3, 6, 3, 5, 2, 6, 4, 5, 4, 2, 3, 7, 3, 5, 3, 2, 6, 7, 3, 4, 6, 3, 5, 4];
+
+// On a phone time runs down the screen and the price to the right. Neighbouring candles are merged there,
+// so the bars are thin with room around them and fewer are grey: the first of the 25 that goes into each bar.
+const FIRST_OF = [0, 1, 4, 7, 9, 10, 11, 12, 15, 18, 21, 23, 24];
+/** The bar that candle i is part of. */
+const barOf = (i) => FIRST_OF.findLastIndex((f) => f <= i);
 
 const oddBelow = (n) => { const f = Math.max(1, Math.floor(n)); return f % 2 ? f : f - 1; };
 
@@ -967,10 +981,45 @@ function layout(rect, cell) {
   return { left, top, base, span, total, height, columns };
 }
 
+/** The phone's plot: rows instead of columns. The base line stands at the left.
+    levels: the rings of the funnel, which become the lines of the paper; a phone's scene has fewer. */
+function layoutDown(rect, cell, levels = 19) {
+  const left = Math.round(rect.left / cell), top = Math.round(rect.top / cell), rows = FIRST_OF.length;
+  const width = Math.max(levels, Math.floor((rect.width / cell - 1) / levels) * levels);
+  const pitch = Math.max(3, Math.floor(rect.height / cell / rows)), total = pitch * rows;
+  const thick = oddBelow(Math.min(pitch * 0.3, 3)), wick = thick > 1;
+  const x = (v) => left + 1 + Math.round((Math.min(Math.max(v, 0), 100) / 100) * (width - 2));
+  const columns = FIRST_OF.map((first, g) => {
+    const last = (FIRST_OF[g + 1] ?? COUNT) - 1, open = first ? CLOSE[first - 1] : OPEN, close = CLOSE[last];
+    const hi = Math.max(open, close), lo = Math.min(open, close);
+    let high = hi, low = lo;
+    for (let i = first; i <= last; i++) {
+      const o = i ? CLOSE[i - 1] : OPEN;
+      high = Math.max(high, Math.max(o, CLOSE[i]) + UPPER[i]); low = Math.min(low, Math.min(o, CLOSE[i]) - LOWER[i]);
+    }
+    return {
+      row: top + g * pitch + Math.floor((pitch - thick) / 2), thick, tint: tintOf(first),
+      from: x(lo), to: Math.max(x(hi), x(lo) + 1), low: x(wick ? low : lo), high: Math.max(x(wick ? high : hi), x(lo) + 1),
+    };
+  });
+  return { down: true, left, top, width, pitch, total, columns };
+}
+
 /** The same places in clip units, for the shader. */
 function toClip(plan, w, h) {
   const X = (c) => (c / w) * 2 - 1, Y = (c) => 1 - (c / h) * 2;
+  if (plan.down) return {
+    down: true,
+    plot: [X(plan.left + 0.5), Y(plan.top + plan.total + 0.5), X(plan.left + plan.width + 0.5), Y(plan.top + 0.5)],
+    cols: [18, 18 / COUNT],
+    // lying down: centre y, left, right and half the height
+    items: plan.columns.map((c) => ({
+      x: Y(c.row + c.thick / 2), half: c.thick / h, tint: c.tint,
+      bottom: X(c.from), top: X(c.to), low: X(c.low), high: X(c.high),
+    })),
+  };
   return {
+    down: false,
     // half a cell in, so every line fills one cell instead of straddling two
     plot: [X(plan.left + 0.5), Y(plan.base + 0.5), X(plan.left + plan.total + 0.5), Y(plan.top + 0.5)],
     cols: [18, 18 / COUNT],
@@ -983,6 +1032,19 @@ function toClip(plan, w, h) {
 
 /** Still version, on a 2D canvas with one pixel per cell. */
 function drawStill(canvas, plan) {
+  if (plan.down) {
+    canvas.width = plan.width + 1; canvas.height = plan.total;
+    const g = canvas.getContext('2d'), dx = -plan.left, dy = -plan.top;
+    g.fillStyle = '#404040';
+    for (const r of [3, 7, 11, 15, 19]) for (let y = 0; y < plan.total; y += 2) g.fillRect((plan.width * r) / 19, y, 1, 1);
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 1, plan.total);
+    for (const c of plan.columns) {
+      g.fillStyle = ['#808080', '#f2f2f2', '#fc5837'][c.tint];
+      g.fillRect(c.low + dx, c.row + (c.thick - 1) / 2 + dy, c.high - c.low, 1);
+      g.fillRect(c.from + dx, c.row + dy, c.to - c.from, c.thick);
+    }
+    return;
+  }
   canvas.width = plan.total + 1; canvas.height = plan.height + 1;
   const g = canvas.getContext('2d'), dx = -plan.left, dy = -plan.top;
   g.fillStyle = '#404040';
@@ -995,7 +1057,7 @@ function drawStill(canvas, plan) {
     g.fillRect(c.x + dx, c.top + dy, c.body, c.bottom - c.top);
   }
 }
-return { COUNT, SPAN_DAYS, layout, toClip, drawStill };
+return { COUNT, SPAN_DAYS, barOf, layout, layoutDown, toClip, drawStill };
 })();
 
 // ---- js/mark.js
@@ -1008,7 +1070,7 @@ return { MARK };
 // ---- js/main.js
 $parts["main.js"] = (() => {
 const { LAND: LAND, CELL: CELL } = $parts["landing.js"];
-const { layout: layout, toClip: toClip, drawStill: drawStill, COUNT: COUNT, SPAN_DAYS: SPAN_DAYS } = $parts["calendar.js"];
+const { layout: layout, layoutDown: layoutDown, barOf: barOf, toClip: toClip, drawStill: drawStill, COUNT: COUNT, SPAN_DAYS: SPAN_DAYS } = $parts["calendar.js"];
 const { MARK: MARK } = $parts["mark.js"];
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -1037,6 +1099,7 @@ function frame(vw) {
   for (const [k, v] of Object.entries({ unit, hole: y, logo: size.logo * unit, top: y + size.top * unit, gap })) intro.style.setProperty(`--${k}`, `${v}px`);
 }
 
+let levels = 19; // the lines of the chart's paper: the rings of the scene's funnel, known once it has drawn
 function measure() {
   const vw = root.clientWidth, dpr = devicePixelRatio || 1;
   // The artwork is 331 cells wide at 1920 px. Cells stay whole device pixels.
@@ -1051,8 +1114,25 @@ function measure() {
   frame(vw);
 
   const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
-  const plan = layout({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell);
+  const down = matchMedia('(max-width: 45rem)').matches; // phones: time runs down the screen
+  levels = live() ? LAND.ringMax : 19;
+  const plan = (down ? layoutDown : layout)({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell, levels);
   const nudge = plan.left * cell - (box.left - from.left); // whole cells against the text column
+  if (down) {
+    // every date stands beside its own bar; "Today" goes on the side of the bar that is empty
+    const dx = box.left - from.left, dy = box.top - from.top, y = (c) => (c.row + c.thick / 2) * cell - dy;
+    for (let i = 0; i < COUNT; i++) {
+      const g = barOf(i), c = plan.columns[g], flip = g >= plan.columns.length / 2;
+      dates.style.setProperty(`--c${i}`, `${(flip ? c.low - 1 : c.high + 1) * cell - dx}px`);
+      dates.style.setProperty(`--h${i}`, `${y(c)}px`);
+      dates.style.setProperty(`--f${i}`, flip ? 1 : 0);
+    }
+    for (const li of dates.querySelectorAll('.calls li')) {
+      const bar = plan.columns[barOf(Math.floor(parseFloat(li.style.getPropertyValue('--t')) * COUNT))];
+      li.style.setProperty('--y', `${y(bar)}px`);
+    }
+    dates.style.setProperty('--total', `${(plan.top + plan.total) * cell - dy}px`);
+  } else {
   const middle = (c) => (c.x + c.body / 2 - plan.left) * cell + nudge;
   plan.columns.forEach((c, i) => {
     // the "Today" label (60 px wide) stands above every candle it would cover, on a stem down to its own
@@ -1065,6 +1145,7 @@ function measure() {
   // the plot's left edge and width: the months and the dates under it are placed along these
   dates.style.setProperty('--x0', `${nudge}px`);
   dates.style.setProperty('--w', `${plan.total * cell}px`);
+  }
   if (live()) Object.assign(LAND, toClip(plan, w, h));
   else {
     drawStill(still, plan);
@@ -1074,6 +1155,7 @@ function measure() {
 
 function follow() {
   if (!live()) return;
+  if (LAND.ringMax !== levels) measure();
   const y = -track.getBoundingClientRect().top / screenH;
   const fall = clamp(y / FALL), hand = clamp((y - FALL) / HAND), land = clamp((y - FALL - HAND) / SETTLE);
   LAND.target = land;
@@ -1197,7 +1279,7 @@ if (state !== 'closed') { clock.hidden = false; count(); }
 const since = -days('2027-01-11'), current = Math.floor((since * COUNT) / SPAN_DAYS);
 if (since >= 0 && current < COUNT) {
   const tag = $('[data-today]');
-  tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`);
+  tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`); tag.style.setProperty('--flip', `var(--f${current})`);
   tag.hidden = false;
 }
 

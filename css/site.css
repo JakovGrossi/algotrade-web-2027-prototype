@@ -216,7 +216,7 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 
 /* Ana's wide vortex runs across the whole page and thins out above and below: tools/fade_vortex.py */
 .end { position: relative; display: grid; overflow: clip; }
-.end__art { width: 210%; max-width: none; height: auto; image-rendering: pixelated; }
+.end__art { width: 210%; max-width: none; margin-left: -24%; height: auto; image-rendering: pixelated; } /* the eye of the vortex in the middle */
 .end__in { position: relative; padding-inline: var(--edge); padding-bottom: 3rem; }
 .end h2 { font-size: clamp(1.75rem, 3.2vw, 3.25rem); }
 .clock { display: flex; gap: clamp(1rem, 2vw, 2rem); max-width: none; margin-top: 1.25rem; }
@@ -235,7 +235,7 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
   .split--turned { grid-template-columns: 7fr 5fr; }
   .side { grid-template-columns: 5fr 7fr; gap: 3rem; }
   .end { grid-template-columns: 58fr 42fr; align-items: center; } .end > * { grid-row: 1; }
-  .end__art { grid-column: 1 / -1; width: 107%; max-width: none; margin-left: -7%; } .end__in { grid-column: 2; padding: 0 var(--edge) 0 0; background: var(--black); box-shadow: 0 0 0 1.75rem var(--black); }
+  .end__art { grid-column: 1 / -1; width: 107%; margin-left: -7%; } .end__in { grid-column: 2; padding: 0 var(--edge) 0 0; background: var(--black); box-shadow: 0 0 0 1.75rem var(--black); }
 }
 @media (max-width: 45rem) {
   .podium { margin-inline: calc(var(--edge) * -.5); }
@@ -264,19 +264,30 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
   .dates__below { min-height: 16.5rem; }
 }
 @media (max-width: 45rem) {
-  .dates { row-gap: 1rem; padding-top: 5.25rem; padding-bottom: 1.25rem; }
-  .dates__below { margin-top: -1rem; min-height: 0; padding-top: 11.75rem; }
-  .calls li:nth-child(1) { --n: 2; }
-  .calls li { --drop: calc(var(--n) * 3.1rem + 2.25rem); padding-left: .625rem; font-size: .9375rem; }
-  .months { font-size: .8125rem; } .months span { padding-left: .375rem; }
-  .week { position: static; width: auto; gap: .5rem; font-size: .9375rem; }
-  .week time { font-size: 1rem; }
+  /* The chart lies down: time runs down the screen, the price to the right. js/main.js sets --y on each date,
+     the middle of its bar, and --total, the foot of the plot. */
+  .dates { grid-template-columns: calc(var(--cell) * 58) minmax(0, 1fr); column-gap: .875rem; row-gap: 1rem; padding-top: 5.25rem; padding-bottom: 1.25rem; }
+  .dates h2 { grid-column: 1 / -1; }
+  html:not(.is-live) .dates__plot { height: 33rem; }
+  .dates__below { margin-top: 0; min-height: 0; }
+  .months, .calls::before { display: none; }
+  .calls li { top: var(--y); left: 0; right: 0; translate: 0 -.66rem; margin-left: 0; padding: 0 0 0 .625rem; white-space: normal; font-size: .9375rem; }
+  .week { top: var(--total); right: 0; left: 0; width: auto; translate: 0 -100%; gap: .5rem; font-size: .9375rem; }
+  .dates time { font-size: 1.0625rem; }
+  .today { width: calc(var(--cell) * 3); height: var(--cell); translate: calc(var(--flip) * -100%) -50%; }
+  .today b { bottom: auto; top: 50%; left: 0; translate: calc(var(--cell) * 3 * (1 - var(--flip)) - 100% * var(--flip)) -50%; }
 }
 @media (max-width: 45rem) and (max-height: 46rem) {
   .dates { padding-top: 4.75rem; row-gap: .75rem; }
   .dates__plot { min-height: 6rem; }
-  .dates__below { margin-top: -.75rem; padding-top: 10rem; }
-  .calls li { --drop: calc(var(--n) * 2.65rem + 1.75rem); }
+}
+/* too short for a date beside each bar: the dates stand as a list, the week at the foot */
+@media (max-width: 45rem) and (max-height: 39rem) {
+  html.is-live .calls { display: grid; gap: .5rem; }
+  html.is-live .calls li { position: static; translate: none; }
+  html.is-live .calls li, html.is-live .week { font-size: .875rem; }
+  html.is-live .week { gap: .375rem; }
+  html.is-live .dates time { font-size: 1rem; }
 }
 @media (min-width: 45.01rem) and (max-height: 46rem) {
   .dates { padding-top: 5rem; row-gap: .75rem; padding-bottom: 1rem; }

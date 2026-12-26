@@ -1,5 +1,5 @@
 import { LAND, CELL } from '../vendor/landing.js';
-import { layout, toClip, drawStill, COUNT, SPAN_DAYS } from './calendar.js';
+import { layout, layoutDown, barOf, toClip, drawStill, COUNT, SPAN_DAYS } from './calendar.js';
 import { MARK } from './mark.js';
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -28,6 +28,7 @@ function frame(vw) {
   for (const [k, v] of Object.entries({ unit, hole: y, logo: size.logo * unit, top: y + size.top * unit, gap })) intro.style.setProperty(`--${k}`, `${v}px`);
 }
 
+let levels = 19; // the lines of the chart's paper: the rings of the scene's funnel, known once it has drawn
 function measure() {
   const vw = root.clientWidth, dpr = devicePixelRatio || 1;
   // The artwork is 331 cells wide at 1920 px. Cells stay whole device pixels.
@@ -42,8 +43,25 @@ function measure() {
   frame(vw);
 
   const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
-  const plan = layout({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell);
+  const down = matchMedia('(max-width: 45rem)').matches; // phones: time runs down the screen
+  levels = live() ? LAND.ringMax : 19;
+  const plan = (down ? layoutDown : layout)({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell, levels);
   const nudge = plan.left * cell - (box.left - from.left); // whole cells against the text column
+  if (down) {
+    // every date stands beside its own bar; "Today" goes on the side of the bar that is empty
+    const dx = box.left - from.left, dy = box.top - from.top, y = (c) => (c.row + c.thick / 2) * cell - dy;
+    for (let i = 0; i < COUNT; i++) {
+      const g = barOf(i), c = plan.columns[g], flip = g >= plan.columns.length / 2;
+      dates.style.setProperty(`--c${i}`, `${(flip ? c.low - 1 : c.high + 1) * cell - dx}px`);
+      dates.style.setProperty(`--h${i}`, `${y(c)}px`);
+      dates.style.setProperty(`--f${i}`, flip ? 1 : 0);
+    }
+    for (const li of dates.querySelectorAll('.calls li')) {
+      const bar = plan.columns[barOf(Math.floor(parseFloat(li.style.getPropertyValue('--t')) * COUNT))];
+      li.style.setProperty('--y', `${y(bar)}px`);
+    }
+    dates.style.setProperty('--total', `${(plan.top + plan.total) * cell - dy}px`);
+  } else {
   const middle = (c) => (c.x + c.body / 2 - plan.left) * cell + nudge;
   plan.columns.forEach((c, i) => {
     // the "Today" label (60 px wide) stands above every candle it would cover, on a stem down to its own
@@ -56,6 +74,7 @@ function measure() {
   // the plot's left edge and width: the months and the dates under it are placed along these
   dates.style.setProperty('--x0', `${nudge}px`);
   dates.style.setProperty('--w', `${plan.total * cell}px`);
+  }
   if (live()) Object.assign(LAND, toClip(plan, w, h));
   else {
     drawStill(still, plan);
@@ -65,6 +84,7 @@ function measure() {
 
 function follow() {
   if (!live()) return;
+  if (LAND.ringMax !== levels) measure();
   const y = -track.getBoundingClientRect().top / screenH;
   const fall = clamp(y / FALL), hand = clamp((y - FALL) / HAND), land = clamp((y - FALL - HAND) / SETTLE);
   LAND.target = land;
@@ -188,7 +208,7 @@ if (state !== 'closed') { clock.hidden = false; count(); }
 const since = -days('2027-01-11'), current = Math.floor((since * COUNT) / SPAN_DAYS);
 if (since >= 0 && current < COUNT) {
   const tag = $('[data-today]');
-  tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`);
+  tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`); tag.style.setProperty('--flip', `var(--f${current})`);
   tag.hidden = false;
 }
 

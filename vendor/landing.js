@@ -22,6 +22,7 @@ const SWALLOW = 0.62, FLIGHT = 0.5; // shares of the landing
 export const LAND = {
   target: 0, now: 0,
   plot: [-1, -1, 1, 1], cols: [18, 0.5], items: [], ringMax: 19,
+  down: false, // phones: the chart lies down, time runs down the screen
   clock: 0, last: null, fall: 0,
 
   /** The hole hangs above the title; on the way in it comes to the middle, where the funnel opens. */
@@ -50,8 +51,11 @@ export const LAND = {
   /** The hole swallows the funnel's grid from the edge inwards: the radius that is still there. */
   edge(outer) { return outer * (1 - clamp(this.now / SWALLOW)) + 0.4 * clamp(this.now / SWALLOW); },
   open() { return this.now < SWALLOW; },
-  /** The chart's paper is ruled from left to right, under the candles as they land. */
-  ruled() { return this.plot[0] + (this.plot[2] - this.plot[0] + 0.04) * ease((this.now - 0.3) / 0.6); },
+  /** The chart's paper is ruled from left to right, under the candles as they land; lying down, from the top. */
+  ruled() {
+    const [l, b, r, t] = this.plot, e = ease((this.now - 0.3) / 0.6);
+    return this.down ? t - (t - b + 0.04) * e : l + (r - l + 0.04) * e;
+  },
   /** The place of the candle in this slot of the spiral, if it has one. */
   of(slot) {
     if (this.now <= 0) return NOWHERE;
