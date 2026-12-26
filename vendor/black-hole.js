@@ -96,17 +96,17 @@ float diskFbm(float ang, float r, float seed) {
 vec3 diskRamp(float t) {
   // Linear-light ramp. The original's, taken darker and less orange, after a film's black hole: the rim is a
   // brown ember that falls to black, the brand's orange (#fc5837) is one band, and the hot side is white.
-  const vec3 c0 = vec3(0.020, 0.004, 0.001);
-  const vec3 c1 = vec3(0.150, 0.030, 0.010);
-  const vec3 c2 = vec3(0.620, 0.110, 0.040);
-  const vec3 c3 = vec3(1.000, 0.300, 0.120);
-  const vec3 c4 = vec3(1.000, 0.640, 0.420);
-  const vec3 c5 = vec3(1.000, 0.930, 0.860);
-  vec3 c = mix(c0, c1, smoothstep(0.00, 0.30, t));
-  c = mix(c, c2, smoothstep(0.30, 0.60, t));
-  c = mix(c, c3, smoothstep(0.60, 0.90, t));
-  c = mix(c, c4, smoothstep(0.90, 1.25, t));
-  c = mix(c, c5, smoothstep(1.25, 1.70, t));
+  const vec3 c0 = vec3(0.012, 0.005, 0.002);
+  const vec3 c1 = vec3(0.110, 0.042, 0.016);
+  const vec3 c2 = vec3(0.460, 0.165, 0.060);
+  const vec3 c3 = vec3(0.960, 0.500, 0.250);
+  const vec3 c4 = vec3(1.000, 0.840, 0.700);
+  const vec3 c5 = vec3(1.000, 0.970, 0.930);
+  vec3 c = mix(c0, c1, smoothstep(0.00, 0.34, t));
+  c = mix(c, c2, smoothstep(0.34, 0.56, t));
+  c = mix(c, c3, smoothstep(0.56, 0.76, t));
+  c = mix(c, c4, smoothstep(0.76, 0.96, t));
+  c = mix(c, c5, smoothstep(0.96, 1.22, t));
   return c;
 }
 
@@ -143,6 +143,17 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float rings = mix(1.0, 0.25 + 1.25 * ringN * ringN, uRings);
 
   float dens = mix(1.0, 0.12 + 1.15 * n, uTurb) * rings;
+  // After the film's black hole. Near the hole the gas is drawn out into thin bright rings; towards the rim it
+  // breaks up into grainy clouds with dark gaps between them. The clouds turn with the gas, as the pattern does.
+  float a0 = base - om * (t0 - 0.5) * 4.5, a1 = base - om * (t1 - 0.5) * 4.5 + 0.37;
+  float g0 = vnoise(vec2(a0 * 360.0, r * 8.5), 360.0) * 0.5 + vnoise(vec2(a0 * 820.0, r * 19.0 + 5.0), 820.0) * 0.32 + vnoise(vec2(a0 * 1700.0, r * 40.0 + 2.0), 1700.0) * 0.18;
+  float g1 = vnoise(vec2(a1 * 360.0, r * 8.5 + 31.0), 360.0) * 0.5 + vnoise(vec2(a1 * 820.0, r * 19.0 + 77.0), 820.0) * 0.32 + vnoise(vec2(a1 * 1700.0, r * 40.0 + 9.0), 1700.0) * 0.18;
+  float grain = 0.5 + ((g0 - 0.5) * w0 + (g1 - 0.5) * w1) * inversesqrt(w0 * w0 + w1 * w1);
+  float q = clamp((r - uDiskIn) / (uDiskOut - uDiskIn), 0.0, 1.0);
+  float cloud = smoothstep(0.30, 0.64, grain * (0.5 + 0.95 * n));
+  float thin = vnoise(vec2(2.5, r * 15.0), 1.0) * 0.6 + vnoise(vec2(9.5, r * 37.0), 1.0) * 0.4;
+  dens *= mix(0.45 + 1.1 * thin, 1.0, smoothstep(0.10, 0.55, q));
+  dens *= mix(1.0, 0.06 + 1.75 * cloud, smoothstep(0.16, 0.58, q));
   float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
 
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);

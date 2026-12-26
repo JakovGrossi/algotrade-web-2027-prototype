@@ -121,7 +121,7 @@ async function open() {
       params: {
         // Višen's original algotrade-web-2027 defaults for look, camera, lens, intro, pointer and fall.
         sublines: false, nebula: 0, dust: 0, // no orange haze behind the hole
-        diskFalloff: 4.1, diskGain: 2.2, // darker towards the rim than the original (3.2 and 2.4)
+        diskFalloff: 3.7, diskGain: 2.9, diskHeat: 1.15, // whiter at the hole, darker at the rim than the original (3.2, 2.4, 1)
       },
     });
     const { ok } = await scene.hero.ready;
