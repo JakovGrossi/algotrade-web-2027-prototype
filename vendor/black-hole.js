@@ -97,8 +97,8 @@ vec3 diskRamp(float t) {
   // Linear-light ramp. The original's, taken darker and less orange, after a film's black hole: the rim is a
   // brown ember that falls to black, the brand's orange (#fc5837) is one band, and the hot side is white.
   const vec3 c0 = vec3(0.012, 0.005, 0.002);
-  const vec3 c1 = vec3(0.110, 0.042, 0.016);
-  const vec3 c2 = vec3(0.460, 0.165, 0.060);
+  const vec3 c1 = vec3(0.170, 0.040, 0.012);
+  const vec3 c2 = vec3(0.640, 0.150, 0.050);
   const vec3 c3 = vec3(0.960, 0.500, 0.250);
   const vec3 c4 = vec3(1.000, 0.840, 0.700);
   const vec3 c5 = vec3(1.000, 0.970, 0.930);
