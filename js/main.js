@@ -1,5 +1,5 @@
 import { LAND, CELL } from '../vendor/landing.js';
-import { layout, toClip, drawStill, WEEKS } from './calendar.js';
+import { layout, toClip, drawStill, COUNT, SPAN_DAYS } from './calendar.js';
 import { MARK } from './mark.js';
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -11,7 +11,7 @@ const track = $('[data-track]'), stage = $('[data-stage]'), host = $('[data-host
 const intro = $('[data-intro]'), dates = $('[data-dates]'), plot = $('[data-plot]'), still = $('[data-still]');
 // Screens of scroll: into the hole, funnel, landing, then the calendar stands for a moment.
 const SETTLE = 1.05, HOLD = 0.35, LOGO = 190.97624 / 34.164425;
-let FALL = 0.86, HAND = 0.66; // the original's scroll lengths, in screens
+let FALL = 0.86, HAND = 1.1; // scroll lengths in screens. The fall is the original's; the hand-over to the funnel is longer, to be seen
 let scene = null, screenH = 0;
 
 const live = () => root.classList.contains('is-live');
@@ -35,7 +35,7 @@ function measure() {
   root.style.setProperty('--cell', `${cell}px`);
   CELL.size = cell;
   screenH = intro.clientHeight;
-  [FALL, HAND] = vw < 720 ? [0.7, 0.5] : [0.86, 0.66];
+  [FALL, HAND] = vw < 720 ? [0.7, 0.85] : [0.86, 1.1];
   root.style.setProperty('--screens', 1 + FALL + HAND + SETTLE + HOLD);
   const w = Math.ceil(vw / cell), h = Math.ceil(screenH / cell);
   host.style.width = `${w * cell}px`; host.style.height = `${h * cell}px`;
@@ -53,8 +53,9 @@ function measure() {
     dates.style.setProperty(`--h${i}`, `${(top - 1) * cell - (box.top - from.top)}px`);
     dates.style.setProperty(`--stem${i}`, `${(c.high - top + 1) * cell}px`);
   });
-  dates.style.setProperty('--days', `${plan.week * WEEKS * cell + nudge}px`);
-  dates.style.setProperty('--day', `${plan.day * cell}px`);
+  // the plot's left edge and width: the months and the dates under it are placed along these
+  dates.style.setProperty('--x0', `${nudge}px`);
+  dates.style.setProperty('--w', `${plan.total * cell}px`);
   if (live()) Object.assign(LAND, toClip(plan, w, h));
   else {
     drawStill(still, plan);
@@ -182,11 +183,10 @@ function count() {
   setTimeout(count, 1000 - ((Date.now() - started) % 1000));
 }
 if (state !== 'closed') { clock.hidden = false; count(); }
-if (state !== 'soon') $('[data-notify-note]').hidden = true;
 
-/* The candle we are in now: a week until 16 May, then a day. */
-const since = -days('2027-01-11'), current = since < WEEKS * 7 ? Math.floor(since / 7) : WEEKS + since - WEEKS * 7;
-if (current >= 0 && current < 25) {
+/* The candle we are in now. */
+const since = -days('2027-01-11'), current = Math.floor((since * COUNT) / SPAN_DAYS);
+if (since >= 0 && current < COUNT) {
   const tag = $('[data-today]');
   tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`);
   tag.hidden = false;

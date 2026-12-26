@@ -238,13 +238,20 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float heat = temp * shift * uDiskHeat;
   float e0 = vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 7.0, r * 2.3 + 9.0), 7.0);
   float e1 = vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 7.0, r * 2.3 + 57.0), 7.0);
-  float ember = smoothstep(0.87, 0.92, w0 > 0.5 ? e0 : e1);
+  // Each copy carries its own orange and grey patches. They grow in as a copy takes over and shrink away
+  // before it starts again, so the picture changes without ever switching.
+  float k0 = smoothstep(0.3, 0.7, w0), k1 = 1.0 - k0;
+  float hot0 = mix(1.0, 0.88, k0), hot1 = mix(1.0, 0.88, k1);
+  float ember = max(smoothstep(hot0, hot0 + 0.05, e0), smoothstep(hot1, hot1 + 0.05, e1));
   // Torn into strokes, like the brushwork of the poster: long along the orbit, thin across it.
   float s0 = vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 26.0, r * 7.0 + 3.0), 26.0) * 0.6 + vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 60.0, r * 15.0), 60.0) * 0.4;
   float s1 = vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 26.0, r * 7.0 + 71.0), 26.0) * 0.6 + vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 60.0, r * 15.0 + 33.0), 60.0) * 0.4;
   float torn = 0.5 + ((s0 - 0.5) * w0 + (s1 - 0.5) * w1) * inversesqrt(w0 * w0 + w1 * w1);
   float cut = mix(0.30, 0.62, smoothstep(uDiskIn, uDiskOut * 0.8, r));
   vec3 ink = vec3(mix(0.10, 1.0, smoothstep(0.05, 1.1, heat))) * mix(0.02, 1.0, smoothstep(cut - 0.07, cut + 0.07, torn));
+  // A few strokes stay grey, so the disk is not all white.
+  float cool0 = mix(-0.01, 0.34, k0), cool1 = mix(-0.01, 0.34, k1);
+  ink *= mix(1.0, 0.16, max(1.0 - smoothstep(cool0 - 0.06, cool0, e0), 1.0 - smoothstep(cool1 - 0.06, cool1, e1)));
   vec3 emit = mix(ink, vec3(0.974, 0.096, 0.034) * 1.6, ember) * inten * dens * uDiskGain * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
@@ -762,12 +769,17 @@ void main() {
   float inside = clamp((r - uInner) / wr + 1.5, 0.0, 1.0) * clamp((uOuter - r) / wr + 1.5, 0.0, 1.0);
   // While it grows each front is the crest of a wave: a thin bright line, the inner one the
   // brighter, and the lines it has just drawn still glow behind it.
-  float crest = clamp(0.5 * uPx + 1.0 - abs(r - uInner) / wr, 0.0, 1.0)
-              + 0.4 * clamp(0.5 * uPx + 1.0 - abs(r - uOuter) / wr, 0.0, 1.0);
+  // Not a clean circle: both edges of the line are torn, piece by piece around the ring, like the
+  // strokes of the disk. It stays closed.
+  float ja = fract(sin(floor(vGrid.y * 96.0) * 91.7) * 43758.5453);
+  float jb = fract(sin(floor(vGrid.y * 150.0) * 37.3 + 4.0) * 24634.6345);
+  float dIn = (r - uInner) / wr, dOut = (r - uOuter) / wr;
+  float crest = clamp(1.5 + 6.0 * ja - dIn, 0.0, 1.0) * clamp(1.5 + 6.0 * jb + dIn, 0.0, 1.0)
+              + 0.4 * clamp(1.0 + 3.0 * jb - dOut, 0.0, 1.0) * clamp(1.0 + 3.0 * ja + dOut, 0.0, 1.0);
   float wake = max(exp(-max(r - uInner, 0.0) / (0.1 * uDiskOut)),
                    0.6 * exp(-max(uOuter - r, 0.0) / (0.1 * uDiskOut)));
   col = col * fade * inside * (1.0 + 1.4 * wake * uFront)
-      + mix(uAccent, uInk, 0.12) * crest * uFront * 0.8 * fade;
+      + mix(uAccent, uInk, 0.12) * crest * max(uFront, 1.0 - smoothstep(0.0, 0.6, uOuter - uInner)) * 0.95 * fade;
 
   // Landed: chart paper. A base line, every fourth level, and the columns.
   float dots = 0.1 * mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0);
@@ -837,12 +849,14 @@ void main() {
   lit *= mix(0.78, 1.0, vUp);
   bool white = vLand.x > 0.5 ? vLand.y < 1.5 : vRising > 0.5;
   vec3 col = (white ? uRise : uFall) * lit * uGain;
-  vec3 ink = vLand.y > 1.5 ? uFall : vec3(vLand.y > 0.5 ? 0.88 : 0.142);
+  vec3 ink = vLand.y > 1.5 ? uFall : vec3(vLand.y > 0.5 ? 0.88 : 0.175);
+  // The grey is undone the vignette of the last pass, or it would cross a threshold in the corners and speckle.
+  if (vLand.y < 0.5) ink /= sqrt(mix(1.0, smoothstep(0.95, 0.25, length((gl_FragCoord.xy / uRes - 0.5) * vec2(1.0, 0.85))), 0.6));
   col = mix(col, ink, vLand.x);
   // The faces end in a soft pixel: the box is anti-aliased without multisampling.
   vec2 edge = (1.0 - abs(vFace)) / max(fwidth(vFace), vec2(1e-6));
   float a = vAlpha * clamp(min(edge.x, edge.y) + 0.5, 0.0, 1.0);
-  a *= smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y);
+  a *= mix(smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y), 1.0, vLand.x);
   fragColor = vec4(col * a, a);
 }
 `,tn=`#version 300 es
@@ -852,8 +866,8 @@ layout(location = 1) in vec3 iLow;
 layout(location = 2) in vec3 iHigh;
 layout(location = 3) in float iAlpha;
 layout(location = 4) in vec4 iTo;       // calendar: centre, low, high, how far it has landed
-layout(location = 5) in float iTint;    // calendar: 2 is orange
-out float vWarm;
+layout(location = 5) in float iTint;    // calendar: 2 is orange, 1 white, 0 grey
+out float vWarm, vCool;
 uniform vec2 uRes;
 uniform float uPx;
 ${Z}
@@ -877,6 +891,7 @@ void main() {
   p.xy += vec2(-dir.y, dir.x) * aCorner.y * half_ * 2.0 / uRes * p.w;
   vAcross = aCorner.y * half_;
   vWarm = iTo.w * step(1.5, iTint);
+  vCool = iTo.w * step(iTint, 0.5);
   vAlpha = iAlpha;
   gl_Position = p;
 }
@@ -885,12 +900,14 @@ precision highp float;
 uniform vec3 uInk;
 uniform float uPx;
 uniform vec2 uRes;
-in float vAcross, vAlpha, vWarm;
+in float vAcross, vAlpha, vWarm, vCool;
 out vec4 fragColor;
 void main() {
-  float a = vAlpha * 0.9 * clamp(0.5 * uPx + 0.5 - abs(vAcross), 0.0, 1.0);
-  a *= smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y);
-  fragColor = vec4(mix(uInk, vec3(0.974, 0.096, 0.034) * 1.25, vWarm) * a, a);
+  float cover = clamp(0.5 * uPx + 0.5 - abs(vAcross), 0.0, 1.0);
+  // A grey wick has no soft edge: half-covered it would fall to a darker grey and read as dashes.
+  float a = vAlpha * mix(0.9 * cover, smoothstep(0.1, 0.35, cover), vCool);
+  a *= mix(smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y), 1.0, max(vWarm, vCool));
+  fragColor = vec4(mix(mix(uInk, vec3(0.974, 0.096, 0.034) * 1.25, vWarm), vec3(0.175) / sqrt(mix(1.0, smoothstep(0.95, 0.25, length((gl_FragCoord.xy / uRes - 0.5) * vec2(1.0, 0.85))), 0.6)), vCool) * a, a);
 }
 `,rn=.3;function an(e){let r=t(e),i=e===`full`?150:100,a=[],s=[...r,n.edge];for(let e=0;e<s.length-1;e++){let t=o(s[e]),n=o(s[e+1]),r=Math.max(1,Math.ceil((n-t)/rn));for(let i=0;i<r;i++){let o=t+(n-t)*i/r;a.push({r:1+(o/2)**2,ring:e+i/r})}}a.push({r:n.edge,ring:s.length-1});for(let e of a)Number.isInteger(e.ring)&&(e.r=s[e.ring]);let l=i+1,u=new Float32Array(a.length*l*3);a.forEach((e,t)=>{for(let n=0;n<l;n++)u.set([e.r,n/i,e.ring],(t*l+n)*3)});let d=new Uint16Array((a.length-1)*i*6),f=0;for(let e=0;e<a.length-1;e++)for(let t=0;t<i;t++){let n=e*l+t,r=n+l;d.set([n,r,n+1,n+1,r,r+1],f),f+=6}return{vertices:u,indices:d,ringMax:s.length-1,rings:{horizon:r.indexOf(n.horizon),photon:r.indexOf(n.photon),diskIn:r.indexOf(n.diskIn),diskOut:r.indexOf(n.diskOut)},radials:c(e)}}function on(){let e=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]],t=[],n=[];return e.forEach(([e,r,i],a)=>{for(let[n,a]of[[-1,-1],[1,-1],[1,1],[-1,1]]){for(let o=0;o<3;o++)t.push(e[o]+r[o]*n+i[o]*a);t.push(...e,n,a)}n.push(a*4,a*4+1,a*4+2,a*4,a*4+2,a*4+3)}),{vertices:new Float32Array(t),indices:new Uint16Array(n)}}var sn=1.3,cn=14;function ln(){let t=e(0).length;return{bodies:new Float32Array(t*15),wicks:new Float32Array(t*12)}}function un(t,a,s,c,l){let u=[];for(let t of e(a,s.travel)){let e=b(t.slot,t.slot+s.rise,s.head),to=LAND.of(t.slot),a=LAND.alpha(t.fade*e,to);if(a<.02||LAND.size(t.slot,to)<.03)continue;let d=(.3+.7*b(n.edge,cn,t.r))*LAND.size(t.slot,to),f=sn*e*d,{r:p,angle:m,slot:h}=t,g=p*Math.cos(m),_=-p*Math.sin(m),v=o(p)+i,y=r(h-.5),x=r(h+.5),S=x.r*Math.cos(x.angle)-y.r*Math.cos(y.angle),C=-(x.r*Math.sin(x.angle)-y.r*Math.sin(y.angle)),w=Math.hypot(S,C)||1;u.push({depth:(g-c[0])*l[0]+(v-c[1])*l[1]+(_-c[2])*l[2],body:[g,_,v+t.bottom*f,v+t.top*f,t.half*d,S/w,C/w,+!!t.rising,a,...to.body],wick:[g,v+t.low*f,_,g,v+t.high*f,_,a,...to.wick]})}return u.sort((e,t)=>t.depth-e.depth),u.forEach((e,n)=>{t.bodies.set(e.body,n*15),t.wicks.set(e.wick,n*12)}),u.length}var dn=`hero:offscreen`,fn=`hero:hidden`,pn=`hero:empty`,mn=`hero:lost`,hn=`hero:fallen`,gn=`hero:sliver`,_n=.04,vn=6,yn=40,bn=300,xn=.2,Sn=[.97,.96,.95],Cn=[.974,.096,.034],wn=[.91,.91,.91],Tn=[.74,.74,.74],En=e=>1.4*e**2.2,Dn=[3.2,.9],On=16,kn=90,An=48,jn=.72,Mn=2,Nn=e=>e instanceof Error?e.message:String(e);function Pn(e,t={}){let r=e.ownerDocument,i=r.defaultView,o={...d,...l(t.params??{})},s=t.copy??se,c=t.wordmarkSvg??`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.000 -0.125 605.000 58.000" fill="#ffffff">
   <path transform="translate(0.0,1.2)" d="M 0,55.2 H 15.2 L 19.5,45.1 H 29.9 L 35.2,32.7 H 24.7 l 8.6,-20.3 h 4.8 l 8.6,20.3 h -0.1 l 5.3,12.4 4.3,10.1 H 71.4 L 47.2,0 h -23 z"/>
@@ -909,15 +926,20 @@ return { n: Fn, t: In };
 
 // ---- js/calendar.js
 $parts["calendar.js"] = (() => {
-/* The calendar: 18 weekly candles from 11 January, then the last week as seven daily ones.
-   Everything is laid out in whole cells of the pixel grid, for both the WebGL landing
-   and the still version. */
-const WEEKS = 18, DAYS = 7;
+/* The calendar: 25 candles of the same width, spread evenly over the 133 days from 11 January to 23 May,
+   so a place along the plot is a date. Everything is laid out in whole cells of the pixel grid,
+   for both the WebGL landing and the still version. */
+const COUNT = 25;
+const SPAN_DAYS = 133;
 
-const WHITE = 1, ORANGE = 2;
-// A rising candle is orange, like the arrow in the logo; a falling one is white.
+const GREY = 0, WHITE = 1, ORANGE = 2;
+// Days counted from 11 January. Orange: applications open and close, results, and the days in Zagreb.
+// White: the week of lectures. Every other candle is grey.
+const KEY = [0, 49, 63, 131], LECTURES = [126];
+const at = (day) => Math.floor((day * 25) / 133);
+const tintOf = (i) => KEY.some((d) => at(d) === i) ? ORANGE : LECTURES.some((d) => at(d) === i) ? WHITE : GREY;
 const OPEN = 6;
-const CLOSE = [19, 11, 26, 35, 24, 31, 20, 36, 28, 45, 54, 42, 34, 47, 40, 56, 67, 58, 46, 62, 74, 63, 71, 83, 97];
+const CLOSE = [21, 11, 28, 38, 24, 32, 18, 36, 26, 46, 56, 40, 30, 45, 36, 54, 67, 55, 40, 59, 72, 58, 67, 81, 97];
 const UPPER = [3, 5, 4, 7, 3, 6, 2, 5, 3, 3, 6, 4, 3, 7, 2, 4, 6, 3, 4, 5, 6, 3, 7, 4, 2];
 const LOWER = [4, 3, 6, 3, 5, 2, 6, 4, 5, 4, 2, 3, 7, 3, 5, 3, 2, 6, 7, 3, 4, 6, 3, 5, 4];
 
@@ -928,24 +950,21 @@ function layout(rect, cell) {
   const left = Math.round(rect.left / cell), base = Math.round((rect.top + rect.height) / cell) - 1;
   // 19 levels, one for each ring gap of the funnel
   const width = Math.floor(rect.width / cell) - 1, height = Math.floor((rect.height / cell - 1) / 19) * 19, top = base - height;
-  const week = Math.max(3, Math.floor((width * (width < 200 ? 0.47 : 0.52)) / WEEKS));
-  const day = Math.floor((width - week * WEEKS) / DAYS);
-  const total = week * WEEKS + day * DAYS;
+  const span = Math.max(3, Math.floor(width / COUNT)), total = span * COUNT;
   const y = (v) => base - Math.round((v / 100) * (height - 2));
   const columns = CLOSE.map((close, i) => {
-    const open = i ? CLOSE[i - 1] : OPEN, daily = i >= WEEKS, span = daily ? day : week;
-    const x0 = left + (daily ? week * WEEKS + (i - WEEKS) * day : i * week);
+    const open = i ? CLOSE[i - 1] : OPEN, x0 = left + i * span;
     // never wider than the shortest bodies are tall
-    const body = oddBelow(Math.min(span * (daily ? 0.44 : 0.8), height * 0.1)), x = x0 + 1 + Math.floor((span - 1 - body) / 2);
+    const body = oddBelow(Math.min(span * (span < 6 ? 0.8 : 0.42), height * 0.1)), x = x0 + 1 + Math.floor((span - 1 - body) / 2);
     const hi = Math.max(open, close), lo = Math.min(open, close);
     const wick = body > 1; // at one pixel wide a wick would only lengthen the body
     return {
-      column: x0, span, x, body, tint: close > open ? ORANGE : WHITE,
+      column: x0, span, x, body, tint: tintOf(i),
       top: y(hi), bottom: Math.max(y(lo), y(hi) + 1),
       high: y(wick ? Math.min(100, hi + UPPER[i]) : hi), low: Math.min(base, y(wick ? lo - LOWER[i] : lo)),
     };
   });
-  return { left, top, base, week, day, total, height, columns };
+  return { left, top, base, span, total, height, columns };
 }
 
 /** The same places in clip units, for the shader. */
@@ -954,7 +973,7 @@ function toClip(plan, w, h) {
   return {
     // half a cell in, so every line fills one cell instead of straddling two
     plot: [X(plan.left + 0.5), Y(plan.base + 0.5), X(plan.left + plan.total + 0.5), Y(plan.top + 0.5)],
-    cols: [WEEKS, (plan.week * WEEKS) / plan.total],
+    cols: [18, 18 / COUNT],
     items: plan.columns.map((c) => ({
       x: X(c.x + c.body / 2), half: c.body / w, tint: c.tint,
       bottom: Y(c.bottom), top: Y(c.top), low: Y(c.low), high: Y(c.high),
@@ -971,12 +990,12 @@ function drawStill(canvas, plan) {
   for (const r of [3, 7, 11, 15, 19]) for (let x = 0; x < plan.total; x += 2) g.fillRect(x, plan.height - (plan.height * r) / 19, 1, 1);
   g.fillStyle = '#808080'; g.fillRect(0, plan.height, plan.total + 1, 1);
   for (const c of plan.columns) {
-    g.fillStyle = c.tint === ORANGE ? '#fc5837' : '#f2f2f2';
+    g.fillStyle = ['#808080', '#f2f2f2', '#fc5837'][c.tint];
     g.fillRect(c.x + (c.body - 1) / 2 + dx, c.high + dy, 1, c.low - c.high);
     g.fillRect(c.x + dx, c.top + dy, c.body, c.bottom - c.top);
   }
 }
-return { WEEKS, layout, toClip, drawStill };
+return { COUNT, SPAN_DAYS, layout, toClip, drawStill };
 })();
 
 // ---- js/mark.js
@@ -989,7 +1008,7 @@ return { MARK };
 // ---- js/main.js
 $parts["main.js"] = (() => {
 const { LAND: LAND, CELL: CELL } = $parts["landing.js"];
-const { layout: layout, toClip: toClip, drawStill: drawStill, WEEKS: WEEKS } = $parts["calendar.js"];
+const { layout: layout, toClip: toClip, drawStill: drawStill, COUNT: COUNT, SPAN_DAYS: SPAN_DAYS } = $parts["calendar.js"];
 const { MARK: MARK } = $parts["mark.js"];
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -1001,7 +1020,7 @@ const track = $('[data-track]'), stage = $('[data-stage]'), host = $('[data-host
 const intro = $('[data-intro]'), dates = $('[data-dates]'), plot = $('[data-plot]'), still = $('[data-still]');
 // Screens of scroll: into the hole, funnel, landing, then the calendar stands for a moment.
 const SETTLE = 1.05, HOLD = 0.35, LOGO = 190.97624 / 34.164425;
-let FALL = 0.86, HAND = 0.66; // the original's scroll lengths, in screens
+let FALL = 0.86, HAND = 1.1; // scroll lengths in screens. The fall is the original's; the hand-over to the funnel is longer, to be seen
 let scene = null, screenH = 0;
 
 const live = () => root.classList.contains('is-live');
@@ -1025,7 +1044,7 @@ function measure() {
   root.style.setProperty('--cell', `${cell}px`);
   CELL.size = cell;
   screenH = intro.clientHeight;
-  [FALL, HAND] = vw < 720 ? [0.7, 0.5] : [0.86, 0.66];
+  [FALL, HAND] = vw < 720 ? [0.7, 0.85] : [0.86, 1.1];
   root.style.setProperty('--screens', 1 + FALL + HAND + SETTLE + HOLD);
   const w = Math.ceil(vw / cell), h = Math.ceil(screenH / cell);
   host.style.width = `${w * cell}px`; host.style.height = `${h * cell}px`;
@@ -1043,8 +1062,9 @@ function measure() {
     dates.style.setProperty(`--h${i}`, `${(top - 1) * cell - (box.top - from.top)}px`);
     dates.style.setProperty(`--stem${i}`, `${(c.high - top + 1) * cell}px`);
   });
-  dates.style.setProperty('--days', `${plan.week * WEEKS * cell + nudge}px`);
-  dates.style.setProperty('--day', `${plan.day * cell}px`);
+  // the plot's left edge and width: the months and the dates under it are placed along these
+  dates.style.setProperty('--x0', `${nudge}px`);
+  dates.style.setProperty('--w', `${plan.total * cell}px`);
   if (live()) Object.assign(LAND, toClip(plan, w, h));
   else {
     drawStill(still, plan);
@@ -1172,11 +1192,10 @@ function count() {
   setTimeout(count, 1000 - ((Date.now() - started) % 1000));
 }
 if (state !== 'closed') { clock.hidden = false; count(); }
-if (state !== 'soon') $('[data-notify-note]').hidden = true;
 
-/* The candle we are in now: a week until 16 May, then a day. */
-const since = -days('2027-01-11'), current = since < WEEKS * 7 ? Math.floor(since / 7) : WEEKS + since - WEEKS * 7;
-if (current >= 0 && current < 25) {
+/* The candle we are in now. */
+const since = -days('2027-01-11'), current = Math.floor((since * COUNT) / SPAN_DAYS);
+if (since >= 0 && current < COUNT) {
   const tag = $('[data-today]');
   tag.style.setProperty('--today-x', `var(--c${current})`); tag.style.setProperty('--today-y', `var(--h${current})`); tag.style.setProperty('--stem', `var(--stem${current})`);
   tag.hidden = false;
@@ -1206,8 +1225,8 @@ locate();
 
 // ---- js/motion.js
 $parts["motion.js"] = (() => {
-/* Movement below the opening scene, after kioskconference.com: headings come up word by word, photos come in,
-   the photo strip runs by itself. Without this file, or with reduced motion, everything simply stands there. */
+/* Movement below the opening scene, after kioskconference.com: headings come up word by word,
+   the photo strip runs by itself and can be dragged. Without this file, or with reduced motion, everything simply stands there. */
 const all = (q, el = document) => [...el.querySelectorAll(q)];
 const calmly = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -1222,8 +1241,7 @@ if (!calmly.matches && !/[?&]still\b/.test(location.search)) {
     }));
     h.dataset.in = 'words';
   }
-  for (const img of all('.four img, .split figure img, .place img')) img.dataset.in = 'photo';
-  for (const el of all('.prose > *, .place h3, .place p, .place .link, .partners__text > *, .tiers h3, .questions details')) el.dataset.in = 'rise';
+  for (const el of all('.prose > *, .place h3, .place p, .place .link, .partners__text > *, .tiers h3, .tiers h4, .questions details')) el.dataset.in = 'rise';
   for (const el of all('.rows > div')) el.dataset.in = 'row';
   for (const el of all('.tier li')) el.dataset.in = 'rise';
   for (const el of all('.podium')) el.dataset.in = 'podium';
@@ -1239,32 +1257,41 @@ if (!calmly.matches && !/[?&]still\b/.test(location.search)) {
       target.classList.add('is-in'); seen.unobserve(target);
     }
   }, { rootMargin: '0px 0px -12% 0px' });
-  all('[data-in]').forEach((el) => seen.observe(el));
+  const early = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting || e.boundingClientRect.top <= 0) { e.target.classList.add('is-in'); early.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -3% 0px' }); // the podium is tall: it starts as soon as it shows
+  all('[data-in]').forEach((el) => (el.dataset.in === 'podium' ? early : seen).observe(el));
   // Nothing may stay hidden from someone who tabs or prints.
   document.addEventListener('focusin', (e) => e.target.closest('[data-in]')?.classList.add('is-in'));
   addEventListener('beforeprint', () => all('[data-in]').forEach((el) => el.classList.add('is-in')));
   calmly.addEventListener('change', () => { if (calmly.matches) html.classList.remove('moves'); });
 
-  /* The strip runs until someone takes hold of it. */
+  /* The strip runs by itself. A mouse takes it and drags it along, and it runs on when let go.
+     A finger, the keyboard or a sideways wheel scroll it the usual way, and then it stays put. */
   const strip = document.querySelector('.strip');
   if (strip) {
     const items = [...strip.children];
     for (const li of items) { const c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); strip.append(c); }
     strip.classList.add('strip--runs');
-    let last = 0, at = 0, over = false, taken = false, near = false;
+    const wrap = (x) => { const loop = strip.children[items.length].offsetLeft - strip.children[0].offsetLeft; return ((x % loop) + loop) % loop; };
+    let last = 0, at = 0, held = null, taken = false, near = false;
     const stop = () => { taken = true; strip.classList.remove('strip--runs'); };
-    strip.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; });
-    strip.addEventListener('pointerleave', () => { over = false; });
-    for (const type of ['pointerdown', 'focus', 'keydown']) strip.addEventListener(type, stop);
-    strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
     const run = (t) => {
       if (taken || !near || calmly.matches) { last = 0; return; }
-      if (last && !over) {
-        const loop = strip.children[items.length].offsetLeft - strip.children[0].offsetLeft;
-        at = (at + Math.min(t - last, 50) * 0.045) % loop; strip.scrollLeft = at;
-      }
+      if (last && !held) { at = wrap(at + Math.min(t - last, 50) * 0.045); strip.scrollLeft = at; }
       last = t; requestAnimationFrame(run);
     };
+    strip.addEventListener('pointerdown', (e) => {
+      if (taken) return;
+      if (e.pointerType !== 'mouse') return stop();
+      if (e.button) return;
+      e.preventDefault(); strip.setPointerCapture(e.pointerId); strip.classList.add('is-held');
+      held = { x: e.clientX, from: strip.scrollLeft };
+    });
+    strip.addEventListener('pointermove', (e) => { if (held) { at = wrap(held.from - (e.clientX - held.x)); strip.scrollLeft = at; } });
+    for (const type of ['pointerup', 'pointercancel']) strip.addEventListener(type, () => { held = null; strip.classList.remove('is-held'); });
+    for (const type of ['focus', 'keydown']) strip.addEventListener(type, stop);
+    strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
     new IntersectionObserver(([e]) => { const was = near; near = e.isIntersecting; if (near && !was) { at = strip.scrollLeft; requestAnimationFrame(run); } }).observe(strip);
   }
 }
@@ -1272,6 +1299,6 @@ if (!calmly.matches && !/[?&]still\b/.test(location.search)) {
 
 // ---- vendor/market-book.js
 $parts["market-book.js"] = (() => {
-var e=.01,t=1e4,n=9900;function r(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}function i(e){let t=String(e),n=0x811c9dc5;for(let e=0;e<t.length;e++)n^=t.charCodeAt(e),n=Math.imul(n,16777619);return n>>>0}function a(t){return(Math.round(t)*e).toFixed(2)}function o(e,a=600){let o=r(i(e)),s={bid:new Float64Array(201),ask:new Float64Array(201)},c={bid:new Float64Array(201),ask:new Float64Array(201)},l={bid:0,ask:0},u=9998,d=10002,f=0,p=0,m=e=>-e*Math.log(1-o()),h=e=>{let t=Math.exp(-e),n=0,r=o();for(;r>t;)n++,r*=o();return n};function g(e){let t=s[e];if(e===`bid`){let e=u-n;for(;e>0&&t[e]===0;)e--;u=e+n}else{let e=d-n;for(;e<200&&t[e]===0;)e++;d=e+n}}function _(e,t,r,i){let a=t-n;a<0||a>=201||r<=0||(s[e][a]===0&&l[e]++,s[e][a]+=r,i&&(c[e][a]+=r),f+=r,e===`bid`&&t>u&&(u=t),e===`ask`&&t<d&&(d=t))}function v(e,t,r,i=!1){let a=t-n,o=s[e][a],p=Math.min(r,o);if(p<=0)return;let m=o-c[e][a],h=i?Math.min(p,c[e][a]):Math.max(0,p-m);s[e][a]=o-p,c[e][a]-=h,f-=p,s[e][a]===0&&(l[e]--,t===(e===`bid`?u:d)&&g(e))}let y=(e,t)=>s[e][t-n]??0,b=(e,t)=>c[e][t-n]??0;function x(){let e=o()<.5,n=o(),r=(u+d)/2,i=r+.4*(t-r),a,s,c,l=n<.085;l?(a=14+Math.floor(o()*66),s=100*(2+Math.floor(o()*4)),c=5):n<.505?(a=2+Math.floor(m(2.6)),s=5*(1+Math.floor(m(5))),c=1):(a=2+Math.floor(o()**.85*78),s=20*(1+Math.floor((3.5+a/12)*(.3+1.4*o()))),c=a>30?4:a>10?2:1);let f=e?`bid`:`ask`,p=e?-1:1,h=e?Math.ceil(i)-a:Math.floor(i)+a;if(c>1&&(h=e?Math.floor(h/c)*c:Math.ceil(h/c)*c),l)for(let e=0;e<3&&b(f,h)>0;e++)h+=p*c;h=e?Math.min(h,d-1):Math.max(h,u+1),_(f,h,s,l)}function S(){let e=o()<.5?`bid`:`ask`,t=Math.floor(o()*96),r=o()<.35,i=.35+.65*o(),a=e===`bid`?u-t:d+t,f=a-n;if(f<0||f>=201)return;let p=s[e][f];if(p===0)return;let m=c[e][f],h=p-m,g=r&&m>0?m:Math.ceil(h*i/5)*5;g>=p&&l[e]<=1||v(e,a,Math.min(g,r?m:h),r)}function C(e,t){let r=e===`buy`?`ask`:`bid`,i=Math.max(0,Math.floor(t)),a=0,o=0;for(;i>0&&l[r]>1;){let e=r===`ask`?d:u,t=s[r][e-n],c=Math.min(i,t);v(r,e,c),i-=c,a+=c*e,c===t&&o++}let c=Math.max(0,Math.floor(t))-i;return{side:e,requested:t,filled:c,levels:o,average:c>0?a/c:null}}function w(){for(let e=h(2.5);e>0;e--)x();for(let e=h(5.5);e>0;e--)S();if(o()<.085){let e=(u+d)/2-t;C(o()<Math.min(.9,Math.max(.1,.5-.07*e))?`buy`:`sell`,20*(1+Math.floor(m(5))))}p++}function T(e){let t=[],r=s[e],i=e===`bid`?-1:1,a=0,o=0;for(let s=(e===`bid`?u:d)-n;s>=0&&s<201;s+=i){let i=r[s];if(i===0)continue;let l=c[e][s];a+=i,o+=l,t.push({price:s+n,size:i,block:l,cumulative:a,cumulativeBlock:o})}return t}_(`bid`,u,50,!1),_(`ask`,d,50,!1);for(let e=0;e<a;e++)w();return{get bestBid(){return u},get bestAsk(){return d},get spread(){return d-u},get mid(){return(u+d)/2},get restingVolume(){return f},get steps(){return p},sizeAt:y,blockAt:b,depth:T,step:w,marketOrder:C}}var s={narrow:30,wide:60},c=`(min-width: 48rem)`,l=.88,u=[.1,.2,.3,.4,.5,.6,.7,.8,.9,1],d={bid:.38,ask:.3},f=5,p=400,m={hatch:4,hatchInk:2,tile:7,dots:[[1.75,1.75],[5.25,5.25]],sparseRadius:1.65,heavyRadius:1.53},h=201,g=t-100,_=(e,n)=>.5+(e-t)/(2*n),v=(e,n)=>Math.round(t+(e-.5)*2*n);function y(e){return String(Math.round(e)).replace(/\B(?=(\d{3})+(?!\d))/g,`,`)}function b(e,t,n){let r=0;if(t===`bid`)for(let t=e.bestBid;t>=n;t--)r+=e.sizeAt(`bid`,t);else for(let t=e.bestAsk;t<=n;t++)r+=e.sizeAt(`ask`,t);return r}function x(e,n,r){return b(e,n,n===`bid`?t-r+1:t+r-1)}var S=.18,C=100;function w(e,n,r){let i=x(e,n,r)*S,a=Math.max(C,Math.round(i/C)*C),o=t+(n===`bid`?-1:1)*(r-10),s=(Math.floor(b(e,n,o)/C)-1)*C;return Math.max(0,Math.min(a,s))}function T(e,t){let n=Math.max(x(e,`bid`,t),x(e,`ask`,t));return Math.max(1,n)/l}function E(e,t){let n={size:{bid:new Float64Array(h),ask:new Float64Array(h)},block:{bid:new Float64Array(h),ask:new Float64Array(h)},wall:{bid:e.bestBid,ask:e.bestAsk},scale:T(e,t)};for(let t of[`bid`,`ask`])for(let r=0;r<h;r++)n.size[t][r]=e.sizeAt(t,g+r),n.block[t][r]=e.blockAt(t,g+r);return n}var D={size:150,wall:170,scale:1100};function ee(e,t,n,r){let i=1-Math.exp(-r/D.size),a=1-Math.exp(-r/D.wall),o=1-Math.exp(-r/D.scale),s=!1;for(let n of[`bid`,`ask`]){let r=e.size[n],o=e.block[n];for(let e=0;e<h;e++){let a=t.sizeAt(n,g+e),c=t.blockAt(n,g+e);r[e]!==a&&(r[e]+=(a-r[e])*i,Math.abs(a-r[e])<.5?r[e]=a:s=!0),o[e]!==c&&(o[e]+=(c-o[e])*i,Math.abs(c-o[e])<.5?o[e]=c:s=!0)}let c=n===`bid`?t.bestBid:t.bestAsk;e.wall[n]!==c&&(e.wall[n]+=(c-e.wall[n])*a,Math.abs(c-e.wall[n])<.02?e.wall[n]=c:s=!0)}let c=T(t,n);return e.scale!==c&&(e.scale+=(c-e.scale)*o,Math.abs(c-e.scale)<c*.002?e.scale=c:s=!0),s}function O(e,t){let n=0;for(let r of e)t>=r.x0&&t<=r.x1&&r.h>n&&(n=r.h);return n}function k(e,n,r,i,a){let o=[],s=n===`bid`?-1:1,c=t+s*i,l=_(r,i),u=n===`bid`?0:1,d=0,f=n===`bid`?Math.floor(r):Math.ceil(r);for(let t=f-s;t>=g&&t<g+h;t-=s)d+=e[t-g];let p=l,m=e=>{if(e===p)return;let t=Math.min(1,d/a);t>0&&o.push(n===`bid`?{x0:e,x1:p,h:t}:{x0:p,x1:e,h:t}),p=e};for(let t=f;s*(c-t)>=0;t+=s){let n=e[t-g];n>0&&(m(_(t,i)),d+=n)}return m(u),o}function A(e,n,r,i){let a=n===`bid`?-1:1,o=e.block[n],s=[],c=t+a*(i+f),l=t+a*(r-f-1);for(let e=c;a*(l-e)>=0;e+=a){let t=o[e-g];t>=p&&s.push({price:e,size:t})}s.sort((e,t)=>t.size-e.size||(e.price-t.price)*a);let u=[];for(let e of s){if(u.length===2)break;u.every(t=>Math.abs(t-e.price)>=10)&&u.push(e.price)}return u.map(e=>{let t=_(e,r),n=_(e+a*f,r);return{x0:Math.min(t,n),x1:Math.max(t,n),tint:`dash`}})}function j(e,n,r){let i=n===`bid`?-1:1,a=_(e.wall[n],r),o=n===`bid`?0:1,s=k(e.size[n],n,e.wall[n],r,e.scale),c=k(e.block[n],n,e.wall[n],r,e.scale),l=Math.round(d[n]*r),u=_(t+i*l,r),f=n===`bid`?`heavy`:`sparse`,p=(e,t,n)=>({x0:Math.min(e,t),x1:Math.max(e,t),tint:n}),m=n===`bid`?a>u:a<u,h=m?[p(a,u,f),p(u,o,`hatch`)]:[p(a,o,`hatch`)],g=A(e,n,r,l);for(let e of g)h=h.flatMap(t=>t.tint!==`hatch`||e.x1<=t.x0||e.x0>=t.x1?[t]:[{x0:t.x0,x1:e.x0,tint:`hatch`},e,{x0:e.x1,x1:t.x1,tint:`hatch`}].filter(e=>e.x1>e.x0));let v=[...m?[u]:[],...g.flatMap(e=>[e.x0,e.x1])].map(e=>({x:e,top:O(s,e),bottom:O(c,e)})).filter(e=>e.top>e.bottom);return{side:n,wall:a,back:s,bands:h,dividers:v,front:c,frontTint:n===`bid`?`sparse`:`heavy`}}function M(e,t){return{bid:j(e,`bid`,t),ask:j(e,`ask`,t)}}function N(e,t){let n=t.at(0),r=t.at(-1);if(!n||!r)return[];let i=e===`bid`,a=[[i?n.x1:n.x0,0]];for(let e of t)a.push(i?[e.x1,e.h]:[e.x0,e.h]),a.push(i?[e.x0,e.h]:[e.x1,e.h]);return a.push([i?r.x0:r.x1,0]),a}var P=[`heavy`,`hatch`,`sparse`,`dash`];function F(e,t,n){let{hatch:r,hatchInk:i,tile:a,dots:o,sparseRadius:s,heavyRadius:c}=m,l=e===`hatch`?r:e===`dash`?r*a:a,u=e===`hatch`?r:a,d=document.createElement(`canvas`);d.width=l*n,d.height=u*n;let f=d.getContext(`2d`);if(!f)return d;f.scale(n,n),f.fillStyle=t;let p=e=>{for(let t=0;t<l;t+=a)for(let[n,r]of o)f.beginPath(),f.arc(t+n,r,e,0,Math.PI*2),f.fill()};if(e===`hatch`)f.fillRect(0,0,i,u);else if(e===`sparse`)p(s);else if(f.fillRect(0,0,l,u),f.globalCompositeOperation=`destination-out`,p(c),e===`dash`)for(let e=i;e<l;e+=r)f.fillRect(e,0,r-i,u);return d}function te(e,t){let n=e.getContext(`2d`);if(!n)return null;let r=n,i=0,a=0,o=0,s=2,c=1,l={bid:{},ask:{}},d={bid:t.ink,ask:t.accent},f={bid:t.black,ask:t.oxblood};function p(){let e=o<=1?1:2,t=new DOMMatrix().scale(o/e);for(let n of[`bid`,`ask`])for(let i of P){let a=r.createPattern(F(i,d[n],e),`repeat`);a&&(o!==e&&a.setTransform(t),l[n][i]=a)}}let h=e=>Math.round(e*i),g=e=>Math.round((1-e)*a);function _(e,t,n){let i=N(e.side,t);if(i.length===0)return;let o=a;r.save(),r.beginPath(),i.forEach(([e,t],n)=>{let i=g(t);i<o&&(o=i),n===0?r.moveTo(h(e),i):r.lineTo(h(e),i)}),r.closePath(),r.clip();for(let t of n){let n=h(t.x0),i=h(t.x1)-n;r.fillStyle=f[e.side],r.fillRect(n,o,i,a-o);let s=l[e.side][t.tint];s&&(r.fillStyle=s,r.fillRect(n,o,i,a-o))}r.restore()}function v(e){let t=e.side===`bid`;e.back.forEach((n,i)=>{let a=h(n.x0),o=h(n.x1),c=g(n.h);r.fillRect(a,c,o-a,s);let l=e.back[i+1];if(!l)return;let u=g(l.h);r.fillRect(t?a-s:o,u,s,c-u+s)})}function y(e){let t=e.side===`bid`,n=Math.round(m.hatch*o),i=Math.round(m.hatchInk*o),s=(e,t,a)=>{for(let o=Math.ceil(e/n)*n;o<t;o+=n)r.fillRect(o,a,Math.min(i,t-o),c)},l=(e,t,a)=>{for(let o=Math.ceil(e/n)*n;o<t;o+=n)r.fillRect(a,o,c,Math.min(i,t-o))};r.fillStyle=d[e.side];let u=a;for(let n of e.steps){let e=h(n.x0),r=h(n.x1),i=g(n.h);l(i,u,t?r-c:e),s(e,r,i),u=i}}function b(e,n){let o=e.side===`bid`,l=h(e.wall);r.fillStyle=t.rule;for(let e of u){let t=Math.min(g(e),a-c);o?r.fillRect(0,t,l,c):r.fillRect(l,t,i-l,c)}n&&y(n),_(e,e.back,e.bands),_(e,e.front,[{x0:o?0:e.wall,x1:o?e.wall:1,tint:e.frontTint}]),r.fillStyle=d[e.side],v(e);for(let t of e.dividers){let e=g(t.top);r.fillRect(h(t.x)-Math.floor(s/2),e,s,g(t.bottom)-e)}r.fillRect(o?l-s:l,0,s,a)}function x(e){let n=h(e.x);if(r.fillStyle=t.black,r.fillRect(n-c,0,3*c,a),r.fillStyle=t.ink,r.fillRect(n,0,c,a),!e.side)return;let i=g(e.h),s=Math.round(5*o),l=Math.round(3*o);r.fillStyle=t.black,r.fillRect(n-s,i-s,2*s+c,2*s+c),r.fillStyle=d[e.side],r.fillRect(n-l,i-l,2*l+c,2*l+c)}return{resize(t,n,r){let l=Math.max(1,Math.round(t*r)),u=Math.max(1,Math.round(n*r));(l!==i||u!==a)&&(e.width=i=l,e.height=a=u),r!==o&&(o=r,s=Math.max(1,Math.round(2*o)),c=Math.max(1,Math.round(o)),p())},draw(e,t,n){o!==0&&(r.clearRect(0,0,i,a),b(e.bid,n?.side===`bid`?n:null),b(e.ask,n?.side===`ask`?n:null),t&&x(t))}}}var I=100,ne=2,L=1100,re=30,ie=1800,R=8;function ae(){let e=getComputedStyle(document.documentElement),t=(t,n)=>e.getPropertyValue(t).trim()||n;return{black:t(`--color-black`,`#000000`),ink:t(`--color-ink`,`#f5f5f5`),accent:t(`--color-accent`,`#fc5837`),oxblood:t(`--color-oxblood`,`#460000`),rule:t(`--color-rule`,`#262626`)}}function z(n){if(n.dataset.mounted===`true`)return;let r=n.querySelector(`[data-market-chart]`),i=n.querySelector(`canvas`);if(!r||!i)return;let l=te(i,ae());if(!l)return;let u=r,d=l;n.dataset.mounted=`true`;let f=e=>n.querySelector(e),p={bid:f(`[data-market-bid]`),ask:f(`[data-market-ask]`)},m=f(`[data-market-spread]`),h=f(`[data-market-volume]`),g=f(`[data-market-probe]`),x=f(`[data-market-probe-price]`),S=f(`[data-market-probe-depth]`),C=f(`[data-market-ticket]`),D=window.matchMedia(c),k=window.matchMedia(`(prefers-reduced-motion: reduce)`),A=o(n.dataset.seed??`market`),j=D.matches?s.wide:s.narrow,N=E(A,j),P=0,F=!1,z=0,B=0,V=0,H=0,U=null,W=0,G=null,K=new Map,q=(e,t)=>{e&&K.get(e)!==t&&(K.set(e,t),e.textContent=t)},J=new Map,Y=(e,t)=>{let n=Math.round(t*2)/2;e&&J.get(e)!==n&&(J.set(e,n),e.style.setProperty(`--x`,`${n}px`))};function oe(e){if(U===null)return null;let n=Math.max(t-j,Math.min(t+j,v(U,j))),r=n<=A.bestBid?`bid`:n>=A.bestAsk?`ask`:null,i=_(n,j);return{x:i,side:r,price:n,h:r?O(e[r].back,i):0,depth:r?b(A,r,n):0}}function X(){let t=M(N,j),n=oe(t),r=G?G.scale/N.scale:1;d.draw(t,n,G&&{side:G.side,steps:G.steps.map(e=>({...e,h:Math.min(1,e.h*r)}))}),q(p.bid,a(A.bestBid)),q(p.ask,a(A.bestAsk));let i=(p.bid?.offsetWidth??0)+R,o=(p.ask?.offsetWidth??0)+R;if(Y(p.bid,Math.max(i,t.bid.wall*P)),Y(p.ask,Math.min(P-o,t.ask.wall*P)),q(m,(A.spread*e).toFixed(2)),q(h,y(A.restingVolume)),!g||(g.hidden!==(n===null)&&(g.hidden=n===null),!n))return;g.dataset.side=n.side??`spread`,q(x,a(n.price)),q(S,y(n.depth));let s=g.offsetWidth/2+4;Y(g,Math.max(s,Math.min(P-s,n.x*P)))}function Z(){N=E(A,j),Q(),X()}function Q(){G&&N.scale<G.scale&&(N.scale=G.scale)}function se(e){z=requestAnimationFrame(se);let t=e-B;if(t<31.333333333333336)return;B=e;let n=Math.min(t,250);V+=n;for(let e=0;V>=I&&e<3;e++)A.step(),V-=I;V>=I&&(V=0),G&&e>=G.until&&(G=null),ee(N,A,j,n),Q(),X()}let ce=()=>F&&!document.hidden&&!k.matches;function $(){if(ce()){if(z)return;B=performance.now(),G&&G.until===1/0&&(G.until=B+L),z=requestAnimationFrame(se)}else z&&=(cancelAnimationFrame(z),0)}function le(){let e=u.getBoundingClientRect();if(e.width===0||e.height===0)return;P=e.width;let t=Math.max(1,Math.min(ne,window.devicePixelRatio||1));d.resize(e.width,e.height,t),J.clear(),X()}function ue(){j=D.matches?s.wide:s.narrow,G=null,N.scale=T(A,j),X()}function de(t){let n=z!==0;if(!n){if(H>0)for(let e=0;e<re;e++)A.step();G=null,N=E(A,j)}H++;let r=t===`buy`?`ask`:`bid`,i=M(N,j)[r].back,a=A.marketOrder(t,w(A,r,j));if(a.filled===0||a.average===null)q(C,`Nothing filled: no ${r}s left in reach`);else{let o=a.filled<a.requested?`${y(a.filled)} of ${y(a.requested)}`:y(a.filled);q(C,`${t===`buy`?`Bought`:`Sold`} ${o} at an average of ${(a.average*e).toFixed(2)}`),G={side:r,steps:i,scale:N.scale,until:n?performance.now()+L:1/0}}n||Z()}function fe(e){let t=u.getBoundingClientRect();t.width!==0&&(window.clearTimeout(W),U=Math.max(0,Math.min(1,(e.clientX-t.left)/t.width)),z||X())}function pe(){U=null,z||X()}le(),n.dataset.live=`true`,new ResizeObserver(le).observe(u),new IntersectionObserver(e=>{F=e.some(e=>e.isIntersecting),$()}).observe(u),document.addEventListener(`visibilitychange`,$),D.addEventListener(`change`,ue),k.addEventListener(`change`,()=>{G=null,$(),k.matches&&Z()}),u.addEventListener(`pointermove`,fe,{passive:!0}),u.addEventListener(`pointerdown`,fe,{passive:!0}),u.addEventListener(`pointerleave`,e=>{e.pointerType===`mouse`&&pe()});for(let e of[`pointerup`,`pointercancel`])u.addEventListener(e,e=>{e.pointerType!==`mouse`&&(window.clearTimeout(W),W=window.setTimeout(pe,ie))});n.querySelectorAll(`[data-market-order]`).forEach(e=>{e.disabled=!1,e.addEventListener(`click`,()=>{de(e.dataset.marketOrder===`buy`?`buy`:`sell`)})})}function B(e=document){`IntersectionObserver`in window&&`ResizeObserver`in window&&e.querySelectorAll(`[data-market]`).forEach(z)}B();
+var e=.01,t=1e4,n=9900;function r(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}function i(e){let t=String(e),n=0x811c9dc5;for(let e=0;e<t.length;e++)n^=t.charCodeAt(e),n=Math.imul(n,16777619);return n>>>0}function a(t){return(Math.round(t)*e).toFixed(2)}function o(e,a=600){let o=r(i(e)),s={bid:new Float64Array(201),ask:new Float64Array(201)},c={bid:new Float64Array(201),ask:new Float64Array(201)},l={bid:0,ask:0},u=9998,d=10002,f=0,p=0,m=e=>-e*Math.log(1-o()),h=e=>{let t=Math.exp(-e),n=0,r=o();for(;r>t;)n++,r*=o();return n};function g(e){let t=s[e];if(e===`bid`){let e=u-n;for(;e>0&&t[e]===0;)e--;u=e+n}else{let e=d-n;for(;e<200&&t[e]===0;)e++;d=e+n}}function _(e,t,r,i){let a=t-n;a<0||a>=201||r<=0||(s[e][a]===0&&l[e]++,s[e][a]+=r,i&&(c[e][a]+=r),f+=r,e===`bid`&&t>u&&(u=t),e===`ask`&&t<d&&(d=t))}function v(e,t,r,i=!1){let a=t-n,o=s[e][a],p=Math.min(r,o);if(p<=0)return;let m=o-c[e][a],h=i?Math.min(p,c[e][a]):Math.max(0,p-m);s[e][a]=o-p,c[e][a]-=h,f-=p,s[e][a]===0&&(l[e]--,t===(e===`bid`?u:d)&&g(e))}let y=(e,t)=>s[e][t-n]??0,b=(e,t)=>c[e][t-n]??0;function x(){let e=o()<.5,n=o(),r=(u+d)/2,i=r+.4*(t-r),a,s,c,l=n<.085;l?(a=14+Math.floor(o()*66),s=100*(2+Math.floor(o()*4)),c=5):n<.505?(a=2+Math.floor(m(2.6)),s=5*(1+Math.floor(m(5))),c=1):(a=2+Math.floor(o()**.66*78),s=20*(1+Math.floor((3.5+a/12)*(.3+1.4*o()))),c=a>30?4:a>10?2:1);let f=e?`bid`:`ask`,p=e?-1:1,h=e?Math.ceil(i)-a:Math.floor(i)+a;if(c>1&&(h=e?Math.floor(h/c)*c:Math.ceil(h/c)*c),l)for(let e=0;e<3&&b(f,h)>0;e++)h+=p*c;h=e?Math.min(h,d-1):Math.max(h,u+1),_(f,h,s,l)}function S(){let e=o()<.5?`bid`:`ask`,t=Math.floor(o()*96),r=o()<.35,i=.35+.65*o(),a=e===`bid`?u-t:d+t,f=a-n;if(f<0||f>=201)return;let p=s[e][f];if(p===0)return;let m=c[e][f],h=p-m,g=r&&m>0?m:Math.ceil(h*i/5)*5;g>=p&&l[e]<=1||v(e,a,Math.min(g,r?m:h),r)}function C(e,t){let r=e===`buy`?`ask`:`bid`,i=Math.max(0,Math.floor(t)),a=0,o=0;for(;i>0&&l[r]>1;){let e=r===`ask`?d:u,t=s[r][e-n],c=Math.min(i,t);v(r,e,c),i-=c,a+=c*e,c===t&&o++}let c=Math.max(0,Math.floor(t))-i;return{side:e,requested:t,filled:c,levels:o,average:c>0?a/c:null}}function w(){for(let e=h(2.5);e>0;e--)x();for(let e=h(5.5);e>0;e--)S();if(o()<.085){let e=(u+d)/2-t;C(o()<Math.min(.9,Math.max(.1,.5-.07*e))?`buy`:`sell`,20*(1+Math.floor(m(5))))}p++}function T(e){let t=[],r=s[e],i=e===`bid`?-1:1,a=0,o=0;for(let s=(e===`bid`?u:d)-n;s>=0&&s<201;s+=i){let i=r[s];if(i===0)continue;let l=c[e][s];a+=i,o+=l,t.push({price:s+n,size:i,block:l,cumulative:a,cumulativeBlock:o})}return t}_(`bid`,u,50,!1),_(`ask`,d,50,!1);for(let e=0;e<a;e++)w();return{get bestBid(){return u},get bestAsk(){return d},get spread(){return d-u},get mid(){return(u+d)/2},get restingVolume(){return f},get steps(){return p},sizeAt:y,blockAt:b,depth:T,step:w,marketOrder:C}}var s={narrow:30,wide:60},c=`(min-width: 48rem)`,l=.88,u=[.1,.2,.3,.4,.5,.6,.7,.8,.9,1],d={bid:.38,ask:.3},f=5,p=400,m={hatch:4,hatchInk:2,tile:7,dots:[[1.75,1.75],[5.25,5.25]],sparseRadius:1.65,heavyRadius:1.53},h=201,g=t-100,_=(e,n)=>.5+(e-t)/(2*n),v=(e,n)=>Math.round(t+(e-.5)*2*n);function y(e){return String(Math.round(e)).replace(/\B(?=(\d{3})+(?!\d))/g,`,`)}function b(e,t,n){let r=0;if(t===`bid`)for(let t=e.bestBid;t>=n;t--)r+=e.sizeAt(`bid`,t);else for(let t=e.bestAsk;t<=n;t++)r+=e.sizeAt(`ask`,t);return r}function x(e,n,r){return b(e,n,n===`bid`?t-r+1:t+r-1)}var S=.18,C=100;function w(e,n,r){let i=x(e,n,r)*S,a=Math.max(C,Math.round(i/C)*C),o=t+(n===`bid`?-1:1)*(r-10),s=(Math.floor(b(e,n,o)/C)-1)*C;return Math.max(0,Math.min(a,s))}function T(e,t){let n=Math.max(x(e,`bid`,t),x(e,`ask`,t));return Math.max(1,n)/l}function E(e,t){let n={size:{bid:new Float64Array(h),ask:new Float64Array(h)},block:{bid:new Float64Array(h),ask:new Float64Array(h)},wall:{bid:e.bestBid,ask:e.bestAsk},scale:T(e,t)};for(let t of[`bid`,`ask`])for(let r=0;r<h;r++)n.size[t][r]=e.sizeAt(t,g+r),n.block[t][r]=e.blockAt(t,g+r);return n}var D={size:150,wall:170,scale:1100};function ee(e,t,n,r){let i=1-Math.exp(-r/D.size),a=1-Math.exp(-r/D.wall),o=1-Math.exp(-r/D.scale),s=!1;for(let n of[`bid`,`ask`]){let r=e.size[n],o=e.block[n];for(let e=0;e<h;e++){let a=t.sizeAt(n,g+e),c=t.blockAt(n,g+e);r[e]!==a&&(r[e]+=(a-r[e])*i,Math.abs(a-r[e])<.5?r[e]=a:s=!0),o[e]!==c&&(o[e]+=(c-o[e])*i,Math.abs(c-o[e])<.5?o[e]=c:s=!0)}let c=n===`bid`?t.bestBid:t.bestAsk;e.wall[n]!==c&&(e.wall[n]+=(c-e.wall[n])*a,Math.abs(c-e.wall[n])<.02?e.wall[n]=c:s=!0)}let c=T(t,n);return e.scale!==c&&(e.scale+=(c-e.scale)*o,Math.abs(c-e.scale)<c*.002?e.scale=c:s=!0),s}function O(e,t){let n=0;for(let r of e)t>=r.x0&&t<=r.x1&&r.h>n&&(n=r.h);return n}function k(e,n,r,i,a){let o=[],s=n===`bid`?-1:1,c=t+s*i,l=_(r,i),u=n===`bid`?0:1,d=0,f=n===`bid`?Math.floor(r):Math.ceil(r);for(let t=f-s;t>=g&&t<g+h;t-=s)d+=e[t-g];let p=l,m=e=>{if(e===p)return;let t=Math.min(1,d/a);t>0&&o.push(n===`bid`?{x0:e,x1:p,h:t}:{x0:p,x1:e,h:t}),p=e};for(let t=f;s*(c-t)>=0;t+=s){let n=e[t-g];n>0&&(m(_(t,i)),d+=n)}return m(u),o}function A(e,n,r,i){let a=n===`bid`?-1:1,o=e.block[n],s=[],c=t+a*(i+f),l=t+a*(r-f-1);for(let e=c;a*(l-e)>=0;e+=a){let t=o[e-g];t>=p&&s.push({price:e,size:t})}s.sort((e,t)=>t.size-e.size||(e.price-t.price)*a);let u=[];for(let e of s){if(u.length===2)break;u.every(t=>Math.abs(t-e.price)>=10)&&u.push(e.price)}return u.map(e=>{let t=_(e,r),n=_(e+a*f,r);return{x0:Math.min(t,n),x1:Math.max(t,n),tint:`dash`}})}function j(e,n,r){let i=n===`bid`?-1:1,a=_(e.wall[n],r),o=n===`bid`?0:1,s=k(e.size[n],n,e.wall[n],r,e.scale),c=k(e.block[n],n,e.wall[n],r,e.scale),l=Math.round(d[n]*r),u=_(t+i*l,r),f=n===`bid`?`heavy`:`sparse`,p=(e,t,n)=>({x0:Math.min(e,t),x1:Math.max(e,t),tint:n}),m=n===`bid`?a>u:a<u,h=m?[p(a,u,f),p(u,o,`hatch`)]:[p(a,o,`hatch`)],g=A(e,n,r,l);for(let e of g)h=h.flatMap(t=>t.tint!==`hatch`||e.x1<=t.x0||e.x0>=t.x1?[t]:[{x0:t.x0,x1:e.x0,tint:`hatch`},e,{x0:e.x1,x1:t.x1,tint:`hatch`}].filter(e=>e.x1>e.x0));let v=[...m?[u]:[],...g.flatMap(e=>[e.x0,e.x1])].map(e=>({x:e,top:O(s,e),bottom:O(c,e)})).filter(e=>e.top>e.bottom);return{side:n,wall:a,back:s,bands:h,dividers:v,front:c,frontTint:n===`bid`?`sparse`:`heavy`}}function M(e,t){return{bid:j(e,`bid`,t),ask:j(e,`ask`,t)}}function N(e,t){let n=t.at(0),r=t.at(-1);if(!n||!r)return[];let i=e===`bid`,a=[[i?n.x1:n.x0,0]];for(let e of t)a.push(i?[e.x1,e.h]:[e.x0,e.h]),a.push(i?[e.x0,e.h]:[e.x1,e.h]);return a.push([i?r.x0:r.x1,0]),a}var P=[`heavy`,`hatch`,`sparse`,`dash`];function F(e,t,n){let{hatch:r,hatchInk:i,tile:a,dots:o,sparseRadius:s,heavyRadius:c}=m,l=e===`hatch`?r:e===`dash`?r*a:a,u=e===`hatch`?r:a,d=document.createElement(`canvas`);d.width=l*n,d.height=u*n;let f=d.getContext(`2d`);if(!f)return d;f.scale(n,n),f.fillStyle=t;let p=e=>{for(let t=0;t<l;t+=a)for(let[n,r]of o)f.beginPath(),f.arc(t+n,r,e,0,Math.PI*2),f.fill()};if(e===`hatch`)f.fillRect(0,0,i,u);else if(e===`sparse`)p(s);else if(f.fillRect(0,0,l,u),f.globalCompositeOperation=`destination-out`,p(c),e===`dash`)for(let e=i;e<l;e+=r)f.fillRect(e,0,r-i,u);return d}function te(e,t){let n=e.getContext(`2d`);if(!n)return null;let r=n,i=0,a=0,o=0,s=2,c=1,l={bid:{},ask:{}},d={bid:t.ink,ask:t.accent},f={bid:t.black,ask:t.oxblood};function p(){let e=o<=1?1:2,t=new DOMMatrix().scale(o/e);for(let n of[`bid`,`ask`])for(let i of P){let a=r.createPattern(F(i,d[n],e),`repeat`);a&&(o!==e&&a.setTransform(t),l[n][i]=a)}}let h=e=>Math.round(e*i),g=e=>Math.round((1-e)*a);function _(e,t,n){let i=N(e.side,t);if(i.length===0)return;let o=a;r.save(),r.beginPath(),i.forEach(([e,t],n)=>{let i=g(t);i<o&&(o=i),n===0?r.moveTo(h(e),i):r.lineTo(h(e),i)}),r.closePath(),r.clip();for(let t of n){let n=h(t.x0),i=h(t.x1)-n;r.fillStyle=f[e.side],r.fillRect(n,o,i,a-o);let s=l[e.side][t.tint];s&&(r.fillStyle=s,r.fillRect(n,o,i,a-o))}r.restore()}function v(e){let t=e.side===`bid`;e.back.forEach((n,i)=>{let a=h(n.x0),o=h(n.x1),c=g(n.h);r.fillRect(a,c,o-a,s);let l=e.back[i+1];if(!l)return;let u=g(l.h);r.fillRect(t?a-s:o,u,s,c-u+s)})}function y(e){let t=e.side===`bid`,n=Math.round(m.hatch*o),i=Math.round(m.hatchInk*o),s=(e,t,a)=>{for(let o=Math.ceil(e/n)*n;o<t;o+=n)r.fillRect(o,a,Math.min(i,t-o),c)},l=(e,t,a)=>{for(let o=Math.ceil(e/n)*n;o<t;o+=n)r.fillRect(a,o,c,Math.min(i,t-o))};r.fillStyle=d[e.side];let u=a;for(let n of e.steps){let e=h(n.x0),r=h(n.x1),i=g(n.h);l(i,u,t?r-c:e),s(e,r,i),u=i}}function b(e,n){let o=e.side===`bid`,l=h(e.wall);r.fillStyle=t.rule;for(let e of u){let t=Math.min(g(e),a-c);o?r.fillRect(0,t,l,c):r.fillRect(l,t,i-l,c)}n&&y(n),_(e,e.back,e.bands),_(e,e.front,[{x0:o?0:e.wall,x1:o?e.wall:1,tint:e.frontTint}]),r.fillStyle=d[e.side],v(e);for(let t of e.dividers){let e=g(t.top);r.fillRect(h(t.x)-Math.floor(s/2),e,s,g(t.bottom)-e)}r.fillRect(o?l-s:l,0,s,a)}function x(e){let n=h(e.x);if(r.fillStyle=t.black,r.fillRect(n-c,0,3*c,a),r.fillStyle=t.ink,r.fillRect(n,0,c,a),!e.side)return;let i=g(e.h),s=Math.round(5*o),l=Math.round(3*o);r.fillStyle=t.black,r.fillRect(n-s,i-s,2*s+c,2*s+c),r.fillStyle=d[e.side],r.fillRect(n-l,i-l,2*l+c,2*l+c)}return{resize(t,n,r){let l=Math.max(1,Math.round(t*r)),u=Math.max(1,Math.round(n*r));(l!==i||u!==a)&&(e.width=i=l,e.height=a=u),r!==o&&(o=r,s=Math.max(1,Math.round(2*o)),c=Math.max(1,Math.round(o)),p())},draw(e,t,n){o!==0&&(r.clearRect(0,0,i,a),b(e.bid,n?.side===`bid`?n:null),b(e.ask,n?.side===`ask`?n:null),t&&x(t))}}}var I=100,ne=2,L=1100,re=30,ie=1800,R=8;function ae(){let e=getComputedStyle(document.documentElement),t=(t,n)=>e.getPropertyValue(t).trim()||n;return{black:t(`--color-black`,`#000000`),ink:t(`--color-ink`,`#f5f5f5`),accent:t(`--color-accent`,`#fc5837`),oxblood:t(`--color-oxblood`,`#460000`),rule:t(`--color-rule`,`#262626`)}}function z(n){if(n.dataset.mounted===`true`)return;let r=n.querySelector(`[data-market-chart]`),i=n.querySelector(`canvas`);if(!r||!i)return;let l=te(i,ae());if(!l)return;let u=r,d=l;n.dataset.mounted=`true`;let f=e=>n.querySelector(e),p={bid:f(`[data-market-bid]`),ask:f(`[data-market-ask]`)},m=f(`[data-market-spread]`),h=f(`[data-market-volume]`),g=f(`[data-market-probe]`),x=f(`[data-market-probe-price]`),S=f(`[data-market-probe-depth]`),C=f(`[data-market-ticket]`),D=window.matchMedia(c),k=window.matchMedia(`(prefers-reduced-motion: reduce)`),A=o(n.dataset.seed??`market`),j=D.matches?s.wide:s.narrow,N=E(A,j),P=0,F=!1,z=0,B=0,V=0,H=0,U=null,W=0,G=null,K=new Map,q=(e,t)=>{e&&K.get(e)!==t&&(K.set(e,t),e.textContent=t)},J=new Map,Y=(e,t)=>{let n=Math.round(t*2)/2;e&&J.get(e)!==n&&(J.set(e,n),e.style.setProperty(`--x`,`${n}px`))};function oe(e){if(U===null)return null;let n=Math.max(t-j,Math.min(t+j,v(U,j))),r=n<=A.bestBid?`bid`:n>=A.bestAsk?`ask`:null,i=_(n,j);return{x:i,side:r,price:n,h:r?O(e[r].back,i):0,depth:r?b(A,r,n):0}}function X(){let t=M(N,j),n=oe(t),r=G?G.scale/N.scale:1;d.draw(t,n,G&&{side:G.side,steps:G.steps.map(e=>({...e,h:Math.min(1,e.h*r)}))}),q(p.bid,a(A.bestBid)),q(p.ask,a(A.bestAsk));let i=(p.bid?.offsetWidth??0)+R,o=(p.ask?.offsetWidth??0)+R;if(Y(p.bid,Math.max(i,t.bid.wall*P)),Y(p.ask,Math.min(P-o,t.ask.wall*P)),q(m,(A.spread*e).toFixed(2)),q(h,y(A.restingVolume)),!g||(g.hidden!==(n===null)&&(g.hidden=n===null),!n))return;g.dataset.side=n.side??`spread`,q(x,a(n.price)),q(S,y(n.depth));let s=g.offsetWidth/2+4;Y(g,Math.max(s,Math.min(P-s,n.x*P)))}function Z(){N=E(A,j),Q(),X()}function Q(){G&&N.scale<G.scale&&(N.scale=G.scale)}function se(e){z=requestAnimationFrame(se);let t=e-B;if(t<31.333333333333336)return;B=e;let n=Math.min(t,250);V+=n;for(let e=0;V>=I&&e<3;e++)A.step(),V-=I;V>=I&&(V=0),G&&e>=G.until&&(G=null),ee(N,A,j,n),Q(),X()}let ce=()=>F&&!document.hidden&&!k.matches;function $(){if(ce()){if(z)return;B=performance.now(),G&&G.until===1/0&&(G.until=B+L),z=requestAnimationFrame(se)}else z&&=(cancelAnimationFrame(z),0)}function le(){let e=u.getBoundingClientRect();if(e.width===0||e.height===0)return;P=e.width;let t=Math.max(1,Math.min(ne,window.devicePixelRatio||1));d.resize(e.width,e.height,t),J.clear(),X()}function ue(){j=D.matches?s.wide:s.narrow,G=null,N.scale=T(A,j),X()}function de(t){let n=z!==0;if(!n){if(H>0)for(let e=0;e<re;e++)A.step();G=null,N=E(A,j)}H++;let r=t===`buy`?`ask`:`bid`,i=M(N,j)[r].back,a=A.marketOrder(t,w(A,r,j));if(a.filled===0||a.average===null)q(C,`Nothing filled: no ${r}s left in reach`);else{let o=a.filled<a.requested?`${y(a.filled)} of ${y(a.requested)}`:y(a.filled);q(C,`${t===`buy`?`Bought`:`Sold`} ${o} at an average of ${(a.average*e).toFixed(2)}`),G={side:r,steps:i,scale:N.scale,until:n?performance.now()+L:1/0}}n||Z()}function fe(e){let t=u.getBoundingClientRect();t.width!==0&&(window.clearTimeout(W),U=Math.max(0,Math.min(1,(e.clientX-t.left)/t.width)),z||X())}function pe(){U=null,z||X()}le(),n.dataset.live=`true`,new ResizeObserver(le).observe(u),new IntersectionObserver(e=>{F=e.some(e=>e.isIntersecting),$()}).observe(u),document.addEventListener(`visibilitychange`,$),D.addEventListener(`change`,ue),k.addEventListener(`change`,()=>{G=null,$(),k.matches&&Z()}),u.addEventListener(`pointermove`,fe,{passive:!0}),u.addEventListener(`pointerdown`,fe,{passive:!0}),u.addEventListener(`pointerleave`,e=>{e.pointerType===`mouse`&&pe()});for(let e of[`pointerup`,`pointercancel`])u.addEventListener(e,e=>{e.pointerType!==`mouse`&&(window.clearTimeout(W),W=window.setTimeout(pe,ie))});n.querySelectorAll(`[data-market-order]`).forEach(e=>{e.disabled=!1,e.addEventListener(`click`,()=>{de(e.dataset.marketOrder===`buy`?`buy`:`sell`)})})}function B(e=document){`IntersectionObserver`in window&&`ResizeObserver`in window&&e.querySelectorAll(`[data-market]`).forEach(z)}B();
 })();
 })();

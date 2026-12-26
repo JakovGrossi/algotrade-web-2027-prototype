@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/algotrade-display-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=9ac9876b">
+<link rel="stylesheet" href="css/site.css?v=a3feb5ba">
 <script>
   // The pinned scene needs WebGL2 and motion. Everyone else gets the still version.
   (function () {
@@ -62,8 +62,7 @@
         <div class="intro__text">
           <h1 id="title"><img src="assets/brand/logo-white.svg" alt="AlgoTrade Hackathon 2027" width="191" height="34"></h1>
           <div class="intro__under">
-            <p class="intro__when"><time datetime="2027-05-21/2027-05-23">21-23 May 2027</time> Mozaik Event Centar, Zagreb</p>
-            <p class="intro__line">24 hours of algorithmic trading for 300 students, with €10,000 in prizes</p>
+            <p class="intro__when"><time datetime="2027-05-21/2027-05-23">21-23 May 2027</time> Zagreb, Croatia</p>
             <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
             <p class="intro__note" data-apply-note hidden></p>
           </div>
@@ -71,25 +70,20 @@
       </section>
 
       <section class="dates" id="dates" data-dates tabindex="-1" aria-labelledby="dates-title">
-        <div class="dates__head">
-          <h2 id="dates-title">Dates</h2>
-          <p>One candle is one week, starting on 11 January. The last week opens up into days.</p>
-        </div>
+        <h2 id="dates-title">Dates</h2>
         <div class="dates__plot" data-plot><canvas data-still aria-hidden="true"></canvas><span class="today" data-today hidden><b>Today</b></span></div>
         <div class="dates__below">
+          <p class="months" aria-hidden="true"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span></p>
           <ol class="calls">
-            <li style="--at:var(--c0)"><time datetime="2027-01-11">11 January</time> Applications open</li>
-            <li style="--at:var(--c7)"><time datetime="2027-03-01">1 March</time> Applications close</li>
-            <li style="--at:var(--c9)"><time datetime="2027-03-15">15 March</time> Results announced</li>
+            <li style="--t:0"><time datetime="2027-01-11">11 January</time> Applications open</li>
+            <li style="--t:.3684"><time datetime="2027-03-01">1 March</time> Applications close</li>
+            <li style="--t:.4737"><time datetime="2027-03-15">15 March</time> Results announced</li>
           </ol>
-          <div class="week">
-            <p class="week__days" aria-hidden="true"><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span></p>
-            <ol class="week__list">
-              <li class="week__lectures"><time datetime="2027-05-17/2027-05-21">17-21 May</time> Lectures, online and open to everyone</li>
-              <li class="week__hack"><time datetime="2027-05-22/2027-05-23">22-23 May</time> 24-hour hackathon</li>
-              <li class="week__opening"><time datetime="2027-05-21">21 May</time> Opening ceremony and networking</li>
-            </ol>
-          </div>
+          <ol class="week">
+            <li><time datetime="2027-05-17/2027-05-21">17-21 May</time> Lectures in Zagreb, streamed online</li>
+            <li class="week__hack"><time datetime="2027-05-21">21 May</time> Opening ceremony and networking</li>
+            <li class="week__hack"><time datetime="2027-05-22/2027-05-23">22-23 May</time> 24-hour hackathon</li>
+          </ol>
         </div>
       </section>
     </div>
@@ -123,10 +117,10 @@
         <p>In 2026 we received more than 1,000 applications for 300 places.</p>
       </div>
       <div class="four">
-        <img src="assets/photos/2026_DSC00171.webp" alt="Participants with backpacks look for their tables as the task presentation is about to start" width="1440" height="960" loading="lazy">
+        <img src="assets/photos/2026_DSC00282.webp" alt="The full hall during the task presentation, teams at long tables under orange lights" width="1440" height="960" loading="lazy">
         <img src="assets/photos/2026_DSC00612.webp" alt="Two participants point at the live scoreboard on the big screen" width="1440" height="960" loading="lazy">
         <img src="assets/photos/2026_DSC00664.webp" alt="A participant points at price charts in the trading dashboard on a laptop" width="1440" height="960" loading="lazy">
-        <img src="assets/photos/2026_DSC04976.webp" alt="Two teammates seen from behind in AlgoTrade 2026 shirts, working at a long table" width="1440" height="958" loading="lazy">
+        <img src="assets/photos/2026_DSC00526.webp" alt="Four teammates lean over one laptop at their table" width="1440" height="960" loading="lazy">
       </div>
     </div>
     <div class="wrap split split--turned">
@@ -152,10 +146,10 @@
     <h2 id="part-title">Taking part</h2>
     <dl class="rows">
       <div><dt>Team</dt><dd>Three or four people.</dd></div>
-      <div><dt>Lectures</dt><dd>17 to 21 May, online. Anyone can follow them, even without competing.</dd></div>
+      <div><dt>Lectures</dt><dd>17 to 21 May, in person in Zagreb. They are streamed too, so anyone can follow them online, even without competing.</dd></div>
       <div><dt>Hackathon</dt><dd>22 and 23 May, in person in Zagreb. You cannot compete online.</dd></div>
       <div><dt>Tools</dt><dd>Use whatever you like, including generative AI.</dd></div>
-      <div><dt>Costs</dt><dd>Food and drinks at the venue are on us. Travel and visas are not covered.</dd></div>
+      <div><dt>Costs</dt><dd>Food and drinks at the venue are on us. For some teams we also cover the hotel. Travel and visas are not covered.</dd></div>
     </dl>
     </div>
   </section>
@@ -165,12 +159,13 @@
     <div class="side">
       <h2 id="partners-title">Partners</h2>
       <div class="partners__text">
-        <p>These companies backed AlgoTrade 2026. We will announce the 2027 partners here.</p>
+        <p>The partners for 2027 are to be announced.</p>
         <a class="btn" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">Become a partner</a>
       </div>
     </div>
     <div class="tiers">
-      <h3>Gold</h3>
+      <h3>Partners in 2026</h3>
+      <h4 class="is-gold">Gold</h4>
       <ul class="tier tier--gold">
         <li><a href="https://www.imc.com"><img src="assets/partners/imc.webp" alt="IMC" width="720" height="131" style="--r:2.344" loading="lazy"></a></li>
         <li><a href="https://sig.com"><img src="assets/partners/susquehanna.webp" alt="Susquehanna" width="720" height="61" style="--r:3.436" loading="lazy"></a></li>
@@ -178,7 +173,7 @@
         <li><a href="https://www.hudsonrivertrading.com"><img src="assets/partners/hrt.webp" alt="Hudson River Trading" width="463" height="360" style="--r:1.134" loading="lazy"></a></li>
         <li><a href="https://www.farseer.com"><img src="assets/partners/farseer.svg" alt="Farseer" width="168" height="40" style="--r:2.049" loading="lazy"></a></li>
       </ul>
-      <h3>Silver</h3>
+      <h4 class="is-silver">Silver</h4>
       <ul class="tier tier--silver">
         <li><a href="https://www.janestreet.com"><img src="assets/partners/jane.webp" alt="Jane Street" width="720" height="267" style="--r:1.642" loading="lazy"></a></li>
         <li><a href="https://www.jumptrading.com"><img src="assets/partners/jump.webp" alt="Jump Trading" width="720" height="313" style="--r:1.517" loading="lazy"></a></li>
@@ -187,14 +182,14 @@
         <li><a href="https://www.citadel.com"><img src="assets/partners/citadel.webp" alt="Citadel" width="636" height="76" style="--r:2.893" loading="lazy"></a></li>
         <li><a href="https://www.span.eu"><img src="assets/partners/span.webp" alt="Span" width="720" height="127" style="--r:2.381" loading="lazy"></a></li>
       </ul>
-      <h3>Bronze</h3>
+      <h4 class="is-bronze">Bronze</h4>
       <ul class="tier tier--bronze">
         <li><a href="https://openit.hr/"><img src="assets/partners/openit.webp" alt="Openit" width="486" height="360" style="--r:1.162" loading="lazy"></a></li>
         <li><a href="https://telemach.hr"><img src="assets/partners/telemach.webp" alt="Telemach" width="580" height="98" style="--r:2.433" loading="lazy"></a></li>
         <li><a href="https://prototype-3d.eu/"><img src="assets/partners/proto.webp" alt="Prototype 3D" width="720" height="162" style="--r:2.108" loading="lazy"></a></li>
         <li><a href="https://fer.unizg.hr"><img src="assets/partners/fer.webp" alt="FER" width="438" height="184" style="--r:1.543" loading="lazy"></a></li>
       </ul>
-      <h3>Community</h3>
+      <h4>Community</h4>
       <ul class="tier tier--community">
         <li><a href="https://www.maistra.com/properties/zonar-zagreb"><img src="assets/partners/zonar.webp" alt="Zonar Zagreb" width="156" height="292" style="--r:0.731" loading="lazy"></a></li>
         <li><a href="https://www.zagreb.hr"><img src="assets/partners/grad-zagreb.webp" alt="City of Zagreb" width="297" height="360" style="--r:0.908" loading="lazy"></a></li>
@@ -243,11 +238,19 @@
   <section class="photos" id="photos" aria-label="Photos from AlgoTrade 2026">
     <ul class="strip" tabindex="0" aria-label="Photos, scroll sideways">
       <li><img src="assets/photos/2026_DSC02314.webp" alt="The winning teams on stage with their prize cheques" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC00101.webp" alt="Four participants smile for the camera in front of a partner stand" width="1440" height="960" loading="lazy"></li>
       <li><img src="assets/photos/2026_DSC00844.webp" alt="Three organisers clown around behind tall stacks of pizza boxes in the full hall" width="1440" height="960" loading="lazy"></li>
-      <li><img src="assets/photos/2026_DSC09036.webp" alt="Participants listen in a dark theatre hall" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC01685.webp" alt="An organiser in the hackathon T-shirt, seen from behind, speaks to the full hall" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC08997.webp" alt="The audience fills the concert hall at the opening ceremony" width="1440" height="960" loading="lazy"></li>
       <li><img src="assets/photos/2026_DSC00538.webp" alt="Two participants laugh at something on their laptop" width="1440" height="960" loading="lazy"></li>
-      <li><img src="assets/photos/2025_gallery10.webp" alt="Participants follow a lecture in a steep lecture hall" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC09425.webp" alt="A group of participants crowd around a puzzle at a partner stand" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC09661.webp" alt="Three participants try a trading game on a wall of screens at a partner stand" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC01175.webp" alt="Two teammates grin at their table late in the hackathon, laptops and snacks around them" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC02099.webp" alt="The third-placed team jumps on stage with their cheque for 2,000 euros" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC09622.webp" alt="A participant holds up the black hackathon T-shirt and smiles" width="1440" height="960" loading="lazy"></li>
       <li><img src="assets/photos/2026_DSC00408.webp" alt="A participant plays table tennis next to boxes of snacks" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC02166.webp" alt="The second-placed team cheers on stage with their cheque for 3,000 euros" width="1440" height="960" loading="lazy"></li>
+      <li><img src="assets/photos/2026_DSC01554.webp" alt="People in the front row laugh during the final presentations" width="1440" height="960" loading="lazy"></li>
     </ul>
   </section>
 
@@ -264,13 +267,12 @@
   </section>
 
   <section class="end" id="contact" aria-labelledby="contact-title">
-    <img class="end__art" src="assets/brand/vortex-end.png" alt="" width="1024" height="581" loading="lazy">
+    <img class="end__art" src="assets/brand/vortex-end.png" alt="" width="1080" height="900" loading="lazy">
     <div class="end__in">
       <h2 id="contact-title" data-countdown>Applications open on 11 January</h2>
       <p class="clock" data-clock role="timer" aria-live="off" hidden><span><b data-d></b> <i>days</i></span> <span><b data-h></b> <i>hours</i></span> <span><b data-m></b> <i>minutes</i></span> <span><b data-s></b> <i>seconds</i></span></p>
       <div class="end__act">
         <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
-        <p data-notify-note>This saves a reminder to your calendar. We do not ask for your email.</p>
       </div>
       <p class="end__write">Anything else? Write to <a class="link" href="mailto:info@algotrade.hr">info@algotrade.hr</a></p>
       <ul class="end__links">
@@ -282,11 +284,12 @@
   </section>
 </main>
 
+<div class="wrap"><img class="foot__mark" src="assets/brand/logo-white.svg" alt="" width="191" height="34" loading="lazy"></div>
 <footer class="wrap foot">
   <p>AlgoTrade Hackathon 2027 is organised by EESTEC LC Zagreb.</p>
   <a class="link" href="#top">Back to top</a>
 </footer>
 
-<script src="js/site.bundle.js?v=6b40d633" defer></script>
+<script src="js/site.bundle.js?v=571a2e6f" defer></script>
 </body>
 </html>

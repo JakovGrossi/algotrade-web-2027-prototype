@@ -21,7 +21,7 @@ html { background: var(--black); color: var(--white); scroll-padding-top: 5.5rem
 @media (prefers-reduced-motion: no-preference) { html:not(.is-live) { scroll-behavior: smooth; } }
 body { margin: 0; font: 400 1.0625rem/1.55 "Algotrade Display", Arial, sans-serif; font-feature-settings: "ss05"; overflow-x: clip; }
 h1, h2, h3, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
-h2, h3 { font-weight: 760; font-stretch: 120%; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
+h2, h3, h4 { margin: 0; font-weight: 760; font-stretch: 120%; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 h2 { font-size: var(--t2); } h3 { font-size: var(--t3); line-height: 1.2; letter-spacing: -.01em; }
 p { text-wrap: pretty; max-width: 62ch; }
 img { display: block; max-width: 100%; height: auto; }
@@ -87,35 +87,34 @@ a { color: inherit; }
 .intro__under { display: grid; justify-items: center; }
 .intro__when { max-width: none; color: var(--light); font-size: clamp(1.0625rem, 2vw, 1.75rem); line-height: 1.2; letter-spacing: -.01em; }
 .intro__when time { margin-right: .35em; color: var(--white); font-weight: 760; font-stretch: 120%; letter-spacing: -.02em; }
-.intro__line { margin-top: .625rem; font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.35; text-wrap: balance; }
 .intro .btn { margin-top: clamp(1rem, 2.4svh, 1.5rem); }
 .intro__note { margin-top: .625rem; color: var(--light); font-size: .9375rem; }
 
 /* ---- dates ---- */
-.dates { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 1.5rem; padding: clamp(5.5rem, 13vh, 8rem) var(--edge) clamp(1.5rem, 6vh, 4rem); }
-.dates__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; }
-.dates__head h2 { font-size: var(--t1); }
-.dates__head p { max-width: 42ch; color: var(--light); }
+.dates { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 1rem; padding: clamp(5rem, 9.5vh, 6.25rem) var(--edge) clamp(1.5rem, 6vh, 4rem); }
+.dates h2 { font-size: var(--t1); }
 .dates__plot { position: relative; min-height: 9rem; }
 .today { position: absolute; left: var(--today-x); top: var(--today-y); width: var(--cell); height: var(--stem); translate: -50%; background: var(--white); }
 .today b { position: absolute; bottom: 100%; left: calc(50% + max(0px, 1.875rem - var(--today-x))); translate: -50%; padding: .125rem .5rem; background: var(--white); color: #000; font-size: .875rem; font-weight: 640; line-height: 1.35; }
-html:not(.is-live) .dates__plot { height: 45vh; }
+html:not(.is-live) .dates__plot { height: 50vh; }
 .dates canvas { image-rendering: pixelated; }
-.dates__below { position: relative; min-height: 11.5rem; margin-top: -1.5rem; line-height: 1.35; }
+.dates__below { position: relative; min-height: 13.5rem; margin-top: -1.5rem; line-height: 1.35; }
 .dates time { display: block; font-weight: 760; font-stretch: 120%; font-size: var(--t3); }
-.calls::before { content: ""; position: absolute; top: 0; left: var(--c0); width: calc(var(--c7) - var(--c0)); height: var(--cell); background: var(--orange); } /* applications are open */
-.calls li { --drop: calc(var(--n) * 3.6rem + .75rem); position: absolute; top: 0; left: var(--at); padding: var(--drop) 0 0 .75rem; border-left: var(--cell) solid var(--orange); margin-left: calc(var(--cell) / -2); white-space: nowrap; line-height: 1.25; }
+/* A place along the plot is a date. js/main.js sets --x0 and --w, the plot's left edge and width;
+   --t is the share of the 133 days from 11 January to 23 May. */
+.months { position: absolute; top: 0; left: var(--x0, 0px); width: var(--w, 100%); max-width: none; display: grid; grid-template-columns: 21fr 28fr 31fr 30fr 23fr; color: var(--light); font-size: 1rem; }
+.months span { padding: .5rem 0 0 .75rem; border-left: 1px solid var(--mid); }
+.months::before, .months::after { content: ""; position: absolute; top: 0; height: var(--cell); }
+.months::before { left: 94.74%; width: 3%; background: var(--white); } /* lectures, 17 to 20 May */
+.months::after { left: 97.74%; right: 0; background: var(--orange); } /* in Zagreb, 21 to 23 May */
+.calls::before { content: ""; position: absolute; top: 0; left: var(--x0, 0px); width: calc(var(--w, 100%) * .3684); height: var(--cell); background: var(--orange); } /* applications are open */
+.calls li { --drop: calc(var(--n) * 3.6rem + 2.75rem); position: absolute; top: 0; left: calc(var(--x0, 0px) + var(--w, 100%) * var(--t)); padding: var(--drop) 0 0 .75rem; border-left: var(--cell) solid var(--orange); margin-left: calc(var(--cell) / -2); white-space: nowrap; line-height: 1.25; }
 .calls li:nth-child(1), .calls li:nth-child(3) { --n: 0; } .calls li:nth-child(2) { --n: 1; }
-.week { position: absolute; left: var(--days); top: 0; width: calc(var(--day) * 7); }
-.week__days { display: grid; grid-template-columns: repeat(7, 1fr); max-width: none; padding-top: .75rem; text-align: center; font-size: var(--t3); font-weight: 760; font-stretch: 120%; line-height: 1.35; }
-.week__list { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1rem; margin-top: .75rem; }
-.week__list li { border-top: var(--cell) solid var(--white); padding-top: .5rem; margin-right: var(--cell); }
-.week__list time { font-size: 1.0625rem; }
-.week__lectures { grid-column: 1 / 6; } .week__hack { grid-column: 6 / 8; }
-.week__list .week__hack { border-color: var(--orange); }
-.week__opening { grid-column: 5 / 8; position: relative; }
-.week__list .week__opening { border-top-color: transparent; }
-.week__opening::before { content: ""; position: absolute; top: calc(var(--cell) * -1); left: 0; width: calc(var(--day) - var(--cell)); height: var(--cell); background: var(--white); }
+/* the week in May starts under May, or further left where May is too narrow for the words */
+.week { position: absolute; top: 2.75rem; right: calc(100% - var(--x0, 0px) - var(--w, 100%)); width: max(var(--w, 100%) * .1729, 17rem); display: grid; gap: .75rem; line-height: 1.25; }
+.week li { padding-left: .75rem; border-left: var(--cell) solid var(--white); }
+.week .week__hack { border-left-color: var(--orange); }
+.week time { font-size: 1.0625rem; }
 
 /* ---- below the scene: one reading column size, one left edge ----
    Reading text is 19 to 20 px. Only the prizes are loud. */
@@ -173,12 +172,17 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .rows { margin: 0; }
 .rows > div { display: grid; grid-template-columns: minmax(6.5rem, 1fr) 3fr; gap: 1.5rem; padding-block: 1.25rem; border-top: 1px solid #000; }
 .rows > div:last-child { border-bottom: 1px solid #000; }
-.rows dt { font-weight: 700; } .rows dd { margin: 0; max-width: 44ch; }
+.rows dt { font-weight: 760; } .rows dd { margin: 0; max-width: 44ch; font-weight: 500; }
 
 .partners__text { display: grid; gap: 1.5rem; justify-items: start; } .partners__text p { max-width: 40ch; }
-.tiers { margin-top: clamp(3rem, 6vw, 6rem); }
-.tiers h3 { margin-bottom: clamp(1.25rem, 2vw, 2rem); font-size: 1rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; text-align: center; }
-.tier + h3 { margin-top: clamp(3.5rem, 6vw, 6rem); }
+.tiers { margin-top: clamp(4rem, 8vw, 8rem); }
+.tiers h3 { margin-bottom: clamp(2.5rem, 4vw, 4rem); font-size: var(--t2); }
+.tiers h4 { margin-bottom: clamp(1.25rem, 2vw, 2rem); font-size: 1.125rem; font-weight: 640; font-stretch: 100%; line-height: 1.2; letter-spacing: 0; text-align: center; }
+.tier + h4 { margin-top: clamp(3.5rem, 6vw, 6rem); }
+.is-gold { color: var(--gold); } .is-silver { color: var(--silver); } .is-bronze { color: var(--bronze); }
+/* The three paid tiers are named large, each under a rule of its own metal. */
+.tiers h4[class] { margin-top: clamp(3rem, 5vw, 5rem); padding-top: 1rem; border-top: var(--cell) solid currentColor; font-size: var(--t2); font-weight: 760; font-stretch: 120%; line-height: 1.04; letter-spacing: -.02em; text-align: left; }
+.tiers h3 + h4[class] { margin-top: 0; }
 /* every logo of a tier covers the same area; --r is the root of its proportions */
 .tier { --cols: 3; --gap-x: clamp(1.25rem, 4vw, 4rem); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(2rem, 4vw, 4rem) var(--gap-x); }
 .tier li { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap-x)) / var(--cols)); display: grid; place-items: center; }
@@ -196,6 +200,11 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .strip:focus-visible { outline-offset: -3px; }
 .strip li { flex: none; width: min(80vw, 40rem); scroll-snap-align: start; }
 .strip img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+/* js/motion.js: it runs by itself, and a mouse can take it and drag it */
+.strip--runs { scroll-snap-type: none; scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.strip--runs::-webkit-scrollbar { display: none; }
+.strip--runs img { pointer-events: none; }
+.strip.is-held { cursor: grabbing; }
 
 .questions details { border-top: 1px solid var(--line); } .questions details:last-child { border-bottom: 1px solid var(--line); }
 .questions summary { position: relative; padding: 1.25rem 3rem 1.25rem 0; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
@@ -205,17 +214,18 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
 .questions summary:hover { color: var(--orange); }
 .questions details p { padding: 0 3rem 1.5rem 0; color: #d0d0d0; }
 
-/* the picture comes in from the left edge of the page and thins out on every other side: tools/fade_vortex.py */
+/* Ana's vortex runs to the left edge of the page and thins out on the other sides: tools/fade_vortex.py */
 .end { position: relative; display: grid; overflow: clip; }
-.end__art { width: 135%; max-width: none; image-rendering: pixelated; }
+.end__art { width: 135%; max-width: none; height: auto; image-rendering: pixelated; }
 .end__in { position: relative; padding-inline: var(--edge); padding-bottom: 3rem; }
 .end h2 { font-size: clamp(1.75rem, 3.2vw, 3.25rem); }
 .clock { display: flex; gap: clamp(1rem, 2vw, 2rem); max-width: none; margin-top: 1.25rem; }
 .clock b { display: block; min-width: 2ch; font-size: clamp(2.75rem, 4.6vw, 5.5rem); font-weight: 760; font-stretch: 120%; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .clock i { color: var(--light); font-style: normal; font-size: 1rem; }
-.end__act { display: grid; gap: 1rem; justify-items: start; margin-top: 2.25rem; } .end__act p { max-width: 36ch; color: var(--light); font-size: 1rem; }
+.end__act { margin-top: 2.25rem; }
 .end__write { margin-top: 3rem; }
 .end__links { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin-top: .75rem; }
+.foot__mark { display: block; width: 100%; height: auto; margin-top: clamp(3rem, 7vw, 7rem); }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding-block: 1.5rem; color: var(--light); font-size: 1rem; }
 
 @media (min-width: 45.01rem) {
@@ -226,7 +236,7 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
   .split--turned { grid-template-columns: 7fr 5fr; }
   .side { grid-template-columns: 5fr 7fr; gap: 3rem; }
   .end { grid-template-columns: 62fr 38fr; align-items: center; } .end > * { grid-row: 1; }
-  .end__art { grid-column: 1 / -1; width: 74%; } .end__in { grid-column: 2; padding: 0 var(--edge) 0 0; }
+  .end__art { grid-column: 1 / -1; width: 66%; } .end__in { grid-column: 2; padding: 0 var(--edge) 0 0; }
 }
 @media (max-width: 45rem) {
   .podium { margin-inline: calc(var(--edge) * -.5); }
@@ -250,56 +260,44 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
   .menu[open]::before { content: ""; position: fixed; inset: 0 0 auto; height: 4.75rem; background: #000; z-index: -1; }
 }
 @media (min-width: 45.01rem) and (max-width: 63.99rem) {
-  .calls li { font-size: .875rem; } .calls li:nth-child(1) { --n: 2; }
-  .dates__below { min-height: 13.5rem; }
+  .calls li, .week { font-size: .875rem; }
+  .week { top: 6.35rem; width: max(var(--w, 100%) * .1729, 14rem); gap: .5rem; } .week time { font-size: 1rem; }
+  .dates__below { min-height: 16.5rem; }
 }
 @media (max-width: 45rem) {
   .dates { row-gap: 1rem; padding-top: 5.25rem; padding-bottom: 1.25rem; }
   .dates__below { margin-top: -1rem; min-height: 0; padding-top: 11.75rem; }
   .calls li:nth-child(1) { --n: 2; }
   .calls li { --drop: calc(var(--n) * 3.1rem + 2.25rem); padding-left: .625rem; font-size: .9375rem; }
-  .week { position: static; width: auto; }
-  .week__days { position: absolute; left: var(--days); top: 0; width: calc(var(--day) * 7); padding-top: .5rem; font-size: .8125rem; }
-  .week__list { display: grid; grid-template-columns: 1fr; row-gap: .5rem; margin-top: 0; font-size: .9375rem; }
-  .week__list li, .week__list .week__opening { grid-column: 1; margin: 0; padding: 0 0 0 .75rem; border: 0; border-left: var(--cell) solid var(--white); }
-  .week__list .week__hack { border-left-color: var(--orange); order: 3; }
-  .week__opening::before { display: none; }
-  .week__list time { font-size: 1rem; }
+  .months { font-size: .8125rem; } .months span { padding-left: .375rem; }
+  .week { position: static; width: auto; gap: .5rem; font-size: .9375rem; }
+  .week time { font-size: 1rem; }
 }
 @media (max-width: 45rem) and (max-height: 46rem) {
   .dates { padding-top: 4.75rem; row-gap: .75rem; }
-  .dates__head p { display: none; }
   .dates__plot { min-height: 6rem; }
   .dates__below { margin-top: -.75rem; padding-top: 10rem; }
   .calls li { --drop: calc(var(--n) * 2.65rem + 1.75rem); }
 }
 @media (min-width: 45.01rem) and (max-height: 46rem) {
   .dates { padding-top: 5rem; row-gap: .75rem; padding-bottom: 1rem; }
-  .dates__head h2 { font-size: var(--t2); }
+  .dates h2 { font-size: var(--t2); }
   .dates__below { margin-top: -.75rem; }
-  .week__list { row-gap: .5rem; } .week__opening { white-space: nowrap; }
+  .week { gap: .5rem; }
 }
 
 /* ---- movement below the scene: js/motion.js sets .moves, then .is-in when something comes into view ---- */
-@property --p { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .word { display: inline-block; overflow: clip; overflow-clip-margin: .12em; vertical-align: top; } .word > span { display: inline-block; }
 .moves [data-in=words]:not(.is-in) .word > span { transform: translateY(130%); }
 .moves [data-in=words].is-in .word > span { transition: transform .8s cubic-bezier(.16,1,.3,1) calc(var(--i) * 45ms); }
 .moves [data-in=rise]:not(.is-in) { opacity: 0; transform: translateY(1.75rem); }
 .moves [data-in=rise].is-in { transition: opacity .6s calc(var(--i) * 60ms), transform .8s cubic-bezier(.16,1,.3,1) calc(var(--i) * 60ms); }
-/* photos come in from the top, cell by cell */
-.moves [data-in=photo]:not(.is-in) { opacity: 0; }
-.moves [data-in=photo].is-in { animation: develop 1.1s cubic-bezier(.45,0,.3,1) calc(var(--i) * 110ms) backwards;
-  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% var(--p) no-repeat, var(--dither-edge) 0 var(--p) / calc(var(--cell) * 8) calc(var(--cell) * 40) repeat-x;
-  mask: linear-gradient(#000 0 0) 0 0 / 100% var(--p) no-repeat, var(--dither-edge) 0 var(--p) / calc(var(--cell) * 8) calc(var(--cell) * 40) repeat-x; --p: calc(var(--h) + 2px); image-rendering: auto; }
-@keyframes develop { from { --p: calc(var(--cell) * -40); } }
 .moves [data-in=row] { border-top-color: transparent; background: linear-gradient(#000 0 0) 0 0 / 100% 1px no-repeat; }
 .moves [data-in=row]:not(.is-in) { background-size: 0 1px; } .moves [data-in=row]:not(.is-in) > * { opacity: 0; transform: translateY(1rem); }
 .moves [data-in=row].is-in { transition: background-size .9s cubic-bezier(.16,1,.3,1) calc(var(--i) * 80ms); } .moves [data-in=row].is-in > * { transition: opacity .5s calc(var(--i) * 80ms + .1s), transform .7s cubic-bezier(.16,1,.3,1) calc(var(--i) * 80ms + .1s); }
-/* the podium is built from third to first */
+/* the podium is built from first to third */
 .moves .podium:not(.is-in) li { transform: translateY(102%); }
-.moves .podium.is-in li { transition: transform .9s cubic-bezier(.16,1,.3,1); } .moves .podium.is-in li:nth-child(2) { transition-delay: .18s; } .moves .podium.is-in li:nth-child(1) { transition-delay: .4s; transition-duration: 1.2s; }
-.strip--runs { scroll-snap-type: none; scrollbar-color: transparent transparent; }
+.moves .podium.is-in li { transition: transform .75s cubic-bezier(.16,1,.3,1); } .moves .podium.is-in li:nth-child(1) { transition-duration: .95s; } .moves .podium.is-in li:nth-child(2) { transition-delay: .15s; } .moves .podium.is-in li:nth-child(3) { transition-delay: .3s; }
 @media (prefers-reduced-motion: no-preference) { @supports selector(::details-content) {
   .questions { interpolate-size: allow-keywords; }
   .questions details::details-content { height: 0; overflow: clip; transition: height .35s cubic-bezier(.2,.7,.2,1), content-visibility .35s allow-discrete; }

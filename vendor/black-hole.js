@@ -148,13 +148,20 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float heat = temp * shift * uDiskHeat;
   float e0 = vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 7.0, r * 2.3 + 9.0), 7.0);
   float e1 = vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 7.0, r * 2.3 + 57.0), 7.0);
-  float ember = smoothstep(0.87, 0.92, w0 > 0.5 ? e0 : e1);
+  // Each copy carries its own orange and grey patches. They grow in as a copy takes over and shrink away
+  // before it starts again, so the picture changes without ever switching.
+  float k0 = smoothstep(0.3, 0.7, w0), k1 = 1.0 - k0;
+  float hot0 = mix(1.0, 0.88, k0), hot1 = mix(1.0, 0.88, k1);
+  float ember = max(smoothstep(hot0, hot0 + 0.05, e0), smoothstep(hot1, hot1 + 0.05, e1));
   // Torn into strokes, like the brushwork of the poster: long along the orbit, thin across it.
   float s0 = vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 26.0, r * 7.0 + 3.0), 26.0) * 0.6 + vnoise(vec2((base - om * (t0 - 0.5) * 4.5) * 60.0, r * 15.0), 60.0) * 0.4;
   float s1 = vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 26.0, r * 7.0 + 71.0), 26.0) * 0.6 + vnoise(vec2((base - om * (t1 - 0.5) * 4.5) * 60.0, r * 15.0 + 33.0), 60.0) * 0.4;
   float torn = 0.5 + ((s0 - 0.5) * w0 + (s1 - 0.5) * w1) * inversesqrt(w0 * w0 + w1 * w1);
   float cut = mix(0.30, 0.62, smoothstep(uDiskIn, uDiskOut * 0.8, r));
   vec3 ink = vec3(mix(0.10, 1.0, smoothstep(0.05, 1.1, heat))) * mix(0.02, 1.0, smoothstep(cut - 0.07, cut + 0.07, torn));
+  // A few strokes stay grey, so the disk is not all white.
+  float cool0 = mix(-0.01, 0.34, k0), cool1 = mix(-0.01, 0.34, k1);
+  ink *= mix(1.0, 0.16, max(1.0 - smoothstep(cool0 - 0.06, cool0, e0), 1.0 - smoothstep(cool1 - 0.06, cool1, e1)));
   vec3 emit = mix(ink, vec3(0.974, 0.096, 0.034) * 1.6, ember) * inten * dens * uDiskGain * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
@@ -672,12 +679,17 @@ void main() {
   float inside = clamp((r - uInner) / wr + 1.5, 0.0, 1.0) * clamp((uOuter - r) / wr + 1.5, 0.0, 1.0);
   // While it grows each front is the crest of a wave: a thin bright line, the inner one the
   // brighter, and the lines it has just drawn still glow behind it.
-  float crest = clamp(0.5 * uPx + 1.0 - abs(r - uInner) / wr, 0.0, 1.0)
-              + 0.4 * clamp(0.5 * uPx + 1.0 - abs(r - uOuter) / wr, 0.0, 1.0);
+  // Not a clean circle: both edges of the line are torn, piece by piece around the ring, like the
+  // strokes of the disk. It stays closed.
+  float ja = fract(sin(floor(vGrid.y * 96.0) * 91.7) * 43758.5453);
+  float jb = fract(sin(floor(vGrid.y * 150.0) * 37.3 + 4.0) * 24634.6345);
+  float dIn = (r - uInner) / wr, dOut = (r - uOuter) / wr;
+  float crest = clamp(1.5 + 6.0 * ja - dIn, 0.0, 1.0) * clamp(1.5 + 6.0 * jb + dIn, 0.0, 1.0)
+              + 0.4 * clamp(1.0 + 3.0 * jb - dOut, 0.0, 1.0) * clamp(1.0 + 3.0 * ja + dOut, 0.0, 1.0);
   float wake = max(exp(-max(r - uInner, 0.0) / (0.1 * uDiskOut)),
                    0.6 * exp(-max(uOuter - r, 0.0) / (0.1 * uDiskOut)));
   col = col * fade * inside * (1.0 + 1.4 * wake * uFront)
-      + mix(uAccent, uInk, 0.12) * crest * uFront * 0.8 * fade;
+      + mix(uAccent, uInk, 0.12) * crest * max(uFront, 1.0 - smoothstep(0.0, 0.6, uOuter - uInner)) * 0.95 * fade;
 
   // Landed: chart paper. A base line, every fourth level, and the columns.
   float dots = 0.1 * mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0);
@@ -747,12 +759,14 @@ void main() {
   lit *= mix(0.78, 1.0, vUp);
   bool white = vLand.x > 0.5 ? vLand.y < 1.5 : vRising > 0.5;
   vec3 col = (white ? uRise : uFall) * lit * uGain;
-  vec3 ink = vLand.y > 1.5 ? uFall : vec3(vLand.y > 0.5 ? 0.88 : 0.142);
+  vec3 ink = vLand.y > 1.5 ? uFall : vec3(vLand.y > 0.5 ? 0.88 : 0.175);
+  // The grey is undone the vignette of the last pass, or it would cross a threshold in the corners and speckle.
+  if (vLand.y < 0.5) ink /= sqrt(mix(1.0, smoothstep(0.95, 0.25, length((gl_FragCoord.xy / uRes - 0.5) * vec2(1.0, 0.85))), 0.6));
   col = mix(col, ink, vLand.x);
   // The faces end in a soft pixel: the box is anti-aliased without multisampling.
   vec2 edge = (1.0 - abs(vFace)) / max(fwidth(vFace), vec2(1e-6));
   float a = vAlpha * clamp(min(edge.x, edge.y) + 0.5, 0.0, 1.0);
-  a *= smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y);
+  a *= mix(smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y), 1.0, vLand.x);
   fragColor = vec4(col * a, a);
 }
 `,tn=`#version 300 es
@@ -762,8 +776,8 @@ layout(location = 1) in vec3 iLow;
 layout(location = 2) in vec3 iHigh;
 layout(location = 3) in float iAlpha;
 layout(location = 4) in vec4 iTo;       // calendar: centre, low, high, how far it has landed
-layout(location = 5) in float iTint;    // calendar: 2 is orange
-out float vWarm;
+layout(location = 5) in float iTint;    // calendar: 2 is orange, 1 white, 0 grey
+out float vWarm, vCool;
 uniform vec2 uRes;
 uniform float uPx;
 ${Z}
@@ -787,6 +801,7 @@ void main() {
   p.xy += vec2(-dir.y, dir.x) * aCorner.y * half_ * 2.0 / uRes * p.w;
   vAcross = aCorner.y * half_;
   vWarm = iTo.w * step(1.5, iTint);
+  vCool = iTo.w * step(iTint, 0.5);
   vAlpha = iAlpha;
   gl_Position = p;
 }
@@ -795,12 +810,14 @@ precision highp float;
 uniform vec3 uInk;
 uniform float uPx;
 uniform vec2 uRes;
-in float vAcross, vAlpha, vWarm;
+in float vAcross, vAlpha, vWarm, vCool;
 out vec4 fragColor;
 void main() {
-  float a = vAlpha * 0.9 * clamp(0.5 * uPx + 0.5 - abs(vAcross), 0.0, 1.0);
-  a *= smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y);
-  fragColor = vec4(mix(uInk, vec3(0.974, 0.096, 0.034) * 1.25, vWarm) * a, a);
+  float cover = clamp(0.5 * uPx + 0.5 - abs(vAcross), 0.0, 1.0);
+  // A grey wick has no soft edge: half-covered it would fall to a darker grey and read as dashes.
+  float a = vAlpha * mix(0.9 * cover, smoothstep(0.1, 0.35, cover), vCool);
+  a *= mix(smoothstep(0.0, 0.14, gl_FragCoord.y / uRes.y), 1.0, max(vWarm, vCool));
+  fragColor = vec4(mix(mix(uInk, vec3(0.974, 0.096, 0.034) * 1.25, vWarm), vec3(0.175) / sqrt(mix(1.0, smoothstep(0.95, 0.25, length((gl_FragCoord.xy / uRes - 0.5) * vec2(1.0, 0.85))), 0.6)), vCool) * a, a);
 }
 `,rn=.3;function an(e){let r=t(e),i=e===`full`?150:100,a=[],s=[...r,n.edge];for(let e=0;e<s.length-1;e++){let t=o(s[e]),n=o(s[e+1]),r=Math.max(1,Math.ceil((n-t)/rn));for(let i=0;i<r;i++){let o=t+(n-t)*i/r;a.push({r:1+(o/2)**2,ring:e+i/r})}}a.push({r:n.edge,ring:s.length-1});for(let e of a)Number.isInteger(e.ring)&&(e.r=s[e.ring]);let l=i+1,u=new Float32Array(a.length*l*3);a.forEach((e,t)=>{for(let n=0;n<l;n++)u.set([e.r,n/i,e.ring],(t*l+n)*3)});let d=new Uint16Array((a.length-1)*i*6),f=0;for(let e=0;e<a.length-1;e++)for(let t=0;t<i;t++){let n=e*l+t,r=n+l;d.set([n,r,n+1,n+1,r,r+1],f),f+=6}return{vertices:u,indices:d,ringMax:s.length-1,rings:{horizon:r.indexOf(n.horizon),photon:r.indexOf(n.photon),diskIn:r.indexOf(n.diskIn),diskOut:r.indexOf(n.diskOut)},radials:c(e)}}function on(){let e=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]],t=[],n=[];return e.forEach(([e,r,i],a)=>{for(let[n,a]of[[-1,-1],[1,-1],[1,1],[-1,1]]){for(let o=0;o<3;o++)t.push(e[o]+r[o]*n+i[o]*a);t.push(...e,n,a)}n.push(a*4,a*4+1,a*4+2,a*4,a*4+2,a*4+3)}),{vertices:new Float32Array(t),indices:new Uint16Array(n)}}var sn=1.3,cn=14;function ln(){let t=e(0).length;return{bodies:new Float32Array(t*15),wicks:new Float32Array(t*12)}}function un(t,a,s,c,l){let u=[];for(let t of e(a,s.travel)){let e=b(t.slot,t.slot+s.rise,s.head),to=LAND.of(t.slot),a=LAND.alpha(t.fade*e,to);if(a<.02||LAND.size(t.slot,to)<.03)continue;let d=(.3+.7*b(n.edge,cn,t.r))*LAND.size(t.slot,to),f=sn*e*d,{r:p,angle:m,slot:h}=t,g=p*Math.cos(m),_=-p*Math.sin(m),v=o(p)+i,y=r(h-.5),x=r(h+.5),S=x.r*Math.cos(x.angle)-y.r*Math.cos(y.angle),C=-(x.r*Math.sin(x.angle)-y.r*Math.sin(y.angle)),w=Math.hypot(S,C)||1;u.push({depth:(g-c[0])*l[0]+(v-c[1])*l[1]+(_-c[2])*l[2],body:[g,_,v+t.bottom*f,v+t.top*f,t.half*d,S/w,C/w,+!!t.rising,a,...to.body],wick:[g,v+t.low*f,_,g,v+t.high*f,_,a,...to.wick]})}return u.sort((e,t)=>t.depth-e.depth),u.forEach((e,n)=>{t.bodies.set(e.body,n*15),t.wicks.set(e.wick,n*12)}),u.length}var dn=`hero:offscreen`,fn=`hero:hidden`,pn=`hero:empty`,mn=`hero:lost`,hn=`hero:fallen`,gn=`hero:sliver`,_n=.04,vn=6,yn=40,bn=300,xn=.2,Sn=[.97,.96,.95],Cn=[.974,.096,.034],wn=[.91,.91,.91],Tn=[.74,.74,.74],En=e=>1.4*e**2.2,Dn=[3.2,.9],On=16,kn=90,An=48,jn=.72,Mn=2,Nn=e=>e instanceof Error?e.message:String(e);function Pn(e,t={}){let r=e.ownerDocument,i=r.defaultView,o={...d,...l(t.params??{})},s=t.copy??se,c=t.wordmarkSvg??`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.000 -0.125 605.000 58.000" fill="#ffffff">
   <path transform="translate(0.0,1.2)" d="M 0,55.2 H 15.2 L 19.5,45.1 H 29.9 L 35.2,32.7 H 24.7 l 8.6,-20.3 h 4.8 l 8.6,20.3 h -0.1 l 5.3,12.4 4.3,10.1 H 71.4 L 47.2,0 h -23 z"/>

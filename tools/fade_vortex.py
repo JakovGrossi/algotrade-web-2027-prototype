@@ -1,5 +1,4 @@
-"""assets/brand/vortex-picture.png -> vortex-end.png: the same picture, whose edges at the top, the bottom and
-the right come apart into strokes. The strokes run the way the picture's own do. Needs Pillow and NumPy."""
+"""assets/brand/vortex-picture.png -> vortex-end.png: the same picture, whose edges come apart into strokes. The strokes run the way the picture's own do. Needs Pillow and NumPy."""
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -7,7 +6,7 @@ from PIL import Image
 brand = Path(__file__).resolve().parent.parent / 'assets' / 'brand'
 a = np.asarray(Image.open(brand / 'vortex-picture.png').convert('RGB')).astype(float)
 H, W = a.shape[:2]
-w, h = 331, round(331 * H / W)  # the artwork's cells
+w, h = 203, round(203 * H / W)  # the artwork's cells
 row, col = np.arange(H) * h // H, np.arange(W) * w // W
 light = np.asarray(Image.fromarray(a.max(-1).astype('uint8')).resize((w, h), Image.BOX)).astype(float) / 255
 
