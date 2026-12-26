@@ -180,18 +180,20 @@ float diskFbm(float ang, float r, float seed) {
 }
 
 vec3 diskRamp(float t) {
-  // Linear-light ramp: ember -> brand orange-red (#fc5837) -> white-hot.
-  const vec3 c0 = vec3(0.070, 0.003, 0.001);
-  const vec3 c1 = vec3(0.480, 0.026, 0.008);
+  // Linear-light ramp in the poster's colours (Ana's artwork): its dark greys at the rim, the brand's
+  // orange-red (#fc5837) as the one colour, its white (#f2f2f2) where the gas is hottest. The original went
+  // from a red ember to the same orange to a warm white.
+  const vec3 c0 = vec3(0.012, 0.012, 0.012);
+  const vec3 c1 = vec3(0.105, 0.100, 0.096);   // between #404040 and #666666
   const vec3 c2 = vec3(0.973, 0.098, 0.038);
   const vec3 c3 = vec3(1.000, 0.200, 0.066);
-  const vec3 c4 = vec3(1.000, 0.640, 0.420); // the original's (1.0, 0.52, 0.29): the centre a little whiter
-  const vec3 c5 = vec3(1.000, 0.950, 0.900); // the original's (1.0, 0.90, 0.80)
-  vec3 c = mix(c0, c1, smoothstep(0.00, 0.30, t));
-  c = mix(c, c2, smoothstep(0.30, 0.60, t));
-  c = mix(c, c3, smoothstep(0.60, 0.90, t));
-  c = mix(c, c4, smoothstep(0.85, 1.12, t)); // the original's 0.90 to 1.25 and 1.25 to 1.70: white comes sooner
-  c = mix(c, c5, smoothstep(1.12, 1.48, t));
+  const vec3 c4 = vec3(1.000, 0.700, 0.560);
+  const vec3 c5 = vec3(0.960, 0.955, 0.950);   // #f2f2f2, no yellow in it
+  vec3 c = mix(c0, c1, smoothstep(0.00, 0.36, t));
+  c = mix(c, c2, smoothstep(0.36, 0.56, t));
+  c = mix(c, c3, smoothstep(0.56, 0.70, t));
+  c = mix(c, c4, smoothstep(0.70, 0.88, t)); // white comes sooner than in the original, as the poster is mostly white
+  c = mix(c, c5, smoothstep(0.88, 1.12, t));
   return c;
 }
 
@@ -404,8 +406,8 @@ void main() {
     float reach = 0.03 + 0.15 * tongue * tongue;
     float rim = smoothstep(-0.012, 0.004, x);
     float fire = rim * (exp(-max(x, 0.0) / reach) + 0.12 * exp(-max(x, 0.0) / (reach * 2.2)));
-    // red-orange, as the disk
-    vec3 hot = mix(vec3(0.900, 0.090, 0.032), vec3(1.000, 0.840, 0.700), exp(-max(x, 0.0) / (reach * 0.35)));
+    // the disk's orange (c3 of diskRamp) and its lighter tone (c4)
+    vec3 hot = mix(vec3(1.000, 0.200, 0.066), vec3(1.000, 0.700, 0.560), exp(-max(x, 0.0) / (reach * 0.35)));
     col += hot * fire * 0.22 * uFlame;
   }
 
@@ -782,7 +784,7 @@ void main() {
   float reach = uInner * (0.035 + 0.2 * tongue * tongue);
   float fire = dr > 0.0 ? exp(-dr / reach) + 0.15 * exp(-dr / (reach * 2.5)) : exp(dr / (uInner * 0.025));
   fire *= 1.0 - smoothstep(0.25, 0.95, (r - uOuter) / max(uInner * 0.6 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)), 1e-4)); // out before the edge of what is drawn
-  vec3 hot = mix(vec3(0.900, 0.090, 0.032), vec3(1.000, 0.840, 0.700), exp(-abs(dr) / (reach * 0.3))); // red-orange, as the funnel's own lines
+  vec3 hot = mix(vec3(1.000, 0.200, 0.066), vec3(1.000, 0.700, 0.560), exp(-abs(dr) / (reach * 0.3))); // the disk's orange and its lighter tone, as round the hole
   col += hot * fire * 0.36 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)) * fade;
 
   // Landed: crisp ruled chart paper. A base line, every fourth level, and subtle columns that fade once settled.
