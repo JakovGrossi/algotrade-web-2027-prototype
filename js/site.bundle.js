@@ -180,19 +180,18 @@ float diskFbm(float ang, float r, float seed) {
 }
 
 vec3 diskRamp(float t) {
-  // Linear-light ramp. The original's, taken darker and less orange, after a film's black hole: the rim is a
-  // brown ember that falls to black, the brand's orange (#fc5837) is one band, and the hot side is white.
-  const vec3 c0 = vec3(0.012, 0.005, 0.002);
-  const vec3 c1 = vec3(0.300, 0.030, 0.010);
-  const vec3 c2 = vec3(0.900, 0.090, 0.032);
-  const vec3 c3 = vec3(0.974, 0.096, 0.034);
-  const vec3 c4 = vec3(1.000, 0.200, 0.070);
-  const vec3 c5 = vec3(1.000, 0.460, 0.240);
-  vec3 c = mix(c0, c1, smoothstep(0.00, 0.34, t));
-  c = mix(c, c2, smoothstep(0.34, 0.56, t));
-  c = mix(c, c3, smoothstep(0.56, 0.76, t));
-  c = mix(c, c4, smoothstep(0.76, 0.96, t));
-  c = mix(c, c5, smoothstep(0.96, 1.22, t));
+  // Linear-light ramp: ember -> brand orange-red (#fc5837) -> white-hot.
+  const vec3 c0 = vec3(0.070, 0.003, 0.001);
+  const vec3 c1 = vec3(0.480, 0.026, 0.008);
+  const vec3 c2 = vec3(0.973, 0.098, 0.038);
+  const vec3 c3 = vec3(1.000, 0.200, 0.066);
+  const vec3 c4 = vec3(1.000, 0.640, 0.420); // the original's (1.0, 0.52, 0.29): the centre a little whiter
+  const vec3 c5 = vec3(1.000, 0.950, 0.900); // the original's (1.0, 0.90, 0.80)
+  vec3 c = mix(c0, c1, smoothstep(0.00, 0.30, t));
+  c = mix(c, c2, smoothstep(0.30, 0.60, t));
+  c = mix(c, c3, smoothstep(0.60, 0.90, t));
+  c = mix(c, c4, smoothstep(0.85, 1.12, t)); // the original's 0.90 to 1.25 and 1.25 to 1.70: white comes sooner
+  c = mix(c, c5, smoothstep(1.12, 1.48, t));
   return c;
 }
 
@@ -229,24 +228,10 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float rings = mix(1.0, 0.25 + 1.25 * ringN * ringN, uRings);
 
   float dens = mix(1.0, 0.12 + 1.15 * n, uTurb) * rings;
-  // After the film's black hole. Near the hole the gas is drawn out into thin bright rings; towards the rim it
-  // breaks up into grainy clouds with dark gaps between them. The clouds turn with the gas, as the pattern does.
-  float a0 = base - om * (t0 - 0.5) * 4.5, a1 = base - om * (t1 - 0.5) * 4.5 + 0.37;
-  float g0 = vnoise(vec2(a0 * 360.0, r * 8.5), 360.0) * 0.5 + vnoise(vec2(a0 * 820.0, r * 19.0 + 5.0), 820.0) * 0.32 + vnoise(vec2(a0 * 1700.0, r * 40.0 + 2.0), 1700.0) * 0.18;
-  float g1 = vnoise(vec2(a1 * 360.0, r * 8.5 + 31.0), 360.0) * 0.5 + vnoise(vec2(a1 * 820.0, r * 19.0 + 77.0), 820.0) * 0.32 + vnoise(vec2(a1 * 1700.0, r * 40.0 + 9.0), 1700.0) * 0.18;
-  float grain = 0.5 + ((g0 - 0.5) * w0 + (g1 - 0.5) * w1) * inversesqrt(w0 * w0 + w1 * w1);
-  float q = clamp((r - uDiskIn) / (uDiskOut - uDiskIn), 0.0, 1.0);
-  float cloud = smoothstep(0.30, 0.64, grain * (0.5 + 0.95 * n));
-  float thin = vnoise(vec2(2.5, r * 15.0), 1.0) * 0.6 + vnoise(vec2(9.5, r * 37.0), 1.0) * 0.4;
-  dens *= mix(0.45 + 1.1 * thin, 1.0, smoothstep(0.10, 0.55, q));
-  dens *= mix(1.0, 0.06 + 1.75 * cloud, smoothstep(0.16, 0.58, q));
-  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.72, r);
+  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
 
-  // Towards the rim the beaming is left out, so the rim has the same colour and light on both sides.
-  shift = mix(shift, grav, smoothstep(0.22, 0.7, q));
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
-  // the rim keeps more of its light than the temperature alone would leave it, so its red-orange shows
-  vec3 emit = diskRamp(temp * shift * uDiskHeat) * inten * (1.0 + 2.4 * smoothstep(0.3, 0.9, q)) * dens * uDiskGain * fade;
+  vec3 emit = diskRamp(temp * shift * uDiskHeat) * inten * dens * uDiskGain * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
   col += trans * emit;
@@ -1198,7 +1183,6 @@ async function open() {
       params: {
         // Višen's original algotrade-web-2027 defaults for look, camera, lens, intro, pointer and fall.
         sublines: false, nebula: 0, dust: 0, // no orange haze behind the hole
-        diskFalloff: 3.7, diskGain: 2.9, diskHeat: 1.15, // whiter at the hole, darker at the rim than the original (3.2, 2.4, 1)
       },
     });
     const { ok } = await scene.hero.ready;
