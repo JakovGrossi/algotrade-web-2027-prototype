@@ -101,13 +101,14 @@ vec3 diskRamp(float t) {
   const vec3 c1 = vec3(0.105, 0.100, 0.096);   // between #404040 and #666666
   const vec3 c2 = vec3(0.973, 0.098, 0.038);
   const vec3 c3 = vec3(1.000, 0.200, 0.066);
-  const vec3 c4 = vec3(1.000, 0.700, 0.560);
+  const vec3 c4 = vec3(1.000, 0.560, 0.380);
   const vec3 c5 = vec3(0.960, 0.955, 0.950);   // #f2f2f2, no yellow in it
-  vec3 c = mix(c0, c1, smoothstep(0.00, 0.36, t));
-  c = mix(c, c2, smoothstep(0.36, 0.56, t));
-  c = mix(c, c3, smoothstep(0.56, 0.70, t));
-  c = mix(c, c4, smoothstep(0.70, 0.88, t)); // white comes sooner than in the original, as the poster is mostly white
-  c = mix(c, c5, smoothstep(0.88, 1.12, t));
+  // wide, overlapping steps: grey into orange into white without bands
+  vec3 c = mix(c0, c1, smoothstep(0.00, 0.34, t));
+  c = mix(c, c2, smoothstep(0.26, 0.60, t));
+  c = mix(c, c3, smoothstep(0.52, 0.82, t));
+  c = mix(c, c4, smoothstep(0.70, 1.08, t));
+  c = mix(c, c5, smoothstep(0.92, 1.40, t));
   return c;
 }
 
