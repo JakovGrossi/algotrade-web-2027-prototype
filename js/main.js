@@ -120,7 +120,7 @@ async function open() {
       reducedMotion: false, allowSoftware: true, expose: true, wordmarkSvg: MARK,
       params: {
         // Višen's original algotrade-web-2027 defaults for look, camera, lens, intro, pointer and fall.
-        sublines: false,
+        sublines: false, nebula: 0, dust: 0, // no orange haze behind the hole
       },
     });
     const { ok } = await scene.hero.ready;

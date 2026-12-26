@@ -16,7 +16,7 @@ def blur(v, s):
     return v
 
 
-def fade(src, out, cells, edges):
+def fade(src, out, cells, edges, dim=None):
     a = np.asarray(Image.open(brand / src).convert('RGB')).astype(float)
     H, W = a.shape[:2]
     w, h = cells, round(cells * H / W)  # the artwork's cells
@@ -47,10 +47,22 @@ def fade(src, out, cells, edges):
     keep, grain = keep[row][:, col][..., None], grain[row][:, col][..., None]
     bright = a.max(-1, keepdims=True) > 200
     out_px = np.where(keep >= .999, a, np.where(grain < keep, a, np.where(bright & (grain < keep + .1) & (keep > .03), 128, 0)))
+    if dim is not None:
+        # under the text the picture goes on in the poster's dark greys: every stroke a few steps darker, the steps
+        # taken along the strokes so there is no band
+        steps = np.clip(np.round(dim(X, Y)[row][:, col][..., None] * 4 + grain - .5), 0, 4)
+        v = out_px.max(-1, keepdims=True)
+        level = np.searchsorted([32, 83, 115, 153, 210], v)  # 0 black, 1 #40, 2 #66, 3 #80, 4 #b3, 5 #f2
+        grey = np.array([0, 64, 102, 128, 179, 242])[np.where(level > 0, np.maximum(level - steps, 1), 0).astype(int)]
+        warm = (out_px[..., :1] > 1.8 * out_px[..., 1:2]) & (v > 100)
+        out_px = np.where(steps == 0, out_px, np.where(warm, out_px * (1 - .16 * steps), grey))
     Image.fromarray(out_px.astype('uint8')).save(brand / out, optimize=True)
 
 
 # the square one fades at the top, the bottom and the right; the wide one runs across the page and fades above and below
 fade('vortex-picture.png', 'vortex-end.png', 203, lambda X, Y: soft(Y, .01, .3) * soft(1 - Y, .01, .42) * soft(1 - X, .17, .5))
-# no straight cut: the strokes thin out with the distance from the eye of the vortex, the way the picture's own do
-fade('vortex-wide-picture.png', 'vortex-wide.png', 360, lambda X, Y: soft(Y, .0, .3) * soft(1 - Y, .0, .3) * (1 - soft(np.hypot((X - .31) * 2.34, Y - .5), .30, .60)))
+# the wide one runs across the whole page and fades above and below. On wide screens the countdown stands on its
+# right half: there (vortex-wide-dim.png) the picture goes on in dark grey, so the words stay readable
+across = lambda X, Y: soft(Y, .0, .3) * soft(1 - Y, .0, .3) + 0 * X
+fade('vortex-wide-picture.png', 'vortex-wide.png', 360, across)
+fade('vortex-wide-picture.png', 'vortex-wide-dim.png', 360, across, dim=lambda X, Y: soft(X, .40, .57) + 0 * Y)

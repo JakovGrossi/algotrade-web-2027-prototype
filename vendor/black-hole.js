@@ -145,9 +145,11 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
 
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
-  // Hints of the brand's orange: a few rings of the disk carry it where the gas is densest.
-  float warm = smoothstep(0.69, 0.78, vnoise(vec2(1.5, r * 3.4 + 11.0), 1.0)) * smoothstep(0.5, 0.9, n);
-  vec3 emit = mix(diskRamp(temp * shift * uDiskHeat), vec3(0.974, 0.096, 0.034) * 1.5, 0.85 * warm) * inten * dens * uDiskGain * fade;
+  // Coloured by the distance from the hole: the brand's orange around it, then white, dark grey at the rim.
+  float q = clamp((r - uDiskIn) / (uDiskOut - uDiskIn), 0.0, 1.0);
+  vec3 tone = mix(vec3(0.974, 0.096, 0.034) * 1.5, vec3(1.0, 0.985, 0.97), smoothstep(0.10, 0.27, q));
+  tone = mix(tone, vec3(0.07, 0.068, 0.066), smoothstep(0.34, 0.85, q));
+  vec3 emit = tone * clamp(pow(inten, 0.25), 0.2, 1.4) * dens * uDiskGain * 0.42 * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
   col += trans * emit;
