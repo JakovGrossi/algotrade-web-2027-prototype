@@ -333,7 +333,8 @@ void main() {
     float reach = 0.03 + 0.15 * tongue * tongue;
     float rim = smoothstep(-0.012, 0.004, x);
     float fire = rim * (exp(-max(x, 0.0) / reach) + 0.12 * exp(-max(x, 0.0) / (reach * 2.2)));
-    vec3 hot = mix(vec3(0.974, 0.096, 0.034), vec3(1.0, 0.72, 0.42), exp(-max(x, 0.0) / (reach * 0.35)));
+    // the disk's own colours (diskRamp): its red-orange rim outside, its warm white at the hole
+    vec3 hot = mix(vec3(0.900, 0.090, 0.032), vec3(1.000, 0.840, 0.700), exp(-max(x, 0.0) / (reach * 0.35)));
     col += hot * fire * 0.22 * uFlame;
   }
 
@@ -710,7 +711,7 @@ void main() {
   float reach = uInner * (0.035 + 0.2 * tongue * tongue);
   float fire = dr > 0.0 ? exp(-dr / reach) + 0.15 * exp(-dr / (reach * 2.5)) : exp(dr / (uInner * 0.025));
   fire *= 1.0 - smoothstep(0.25, 0.95, (r - uOuter) / max(uInner * 0.6 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)), 1e-4)); // out before the edge of what is drawn
-  vec3 hot = mix(uAccent, vec3(1.0, 0.72, 0.42), exp(-abs(dr) / (reach * 0.3)));
+  vec3 hot = mix(vec3(0.900, 0.090, 0.032), vec3(1.000, 0.840, 0.700), exp(-abs(dr) / (reach * 0.3))); // the disk's rim and its warm white
   col += hot * fire * 0.36 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)) * fade;
 
   // Landed: crisp ruled chart paper. A base line, every fourth level, and subtle columns that fade once settled.
