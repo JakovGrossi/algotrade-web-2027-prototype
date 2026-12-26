@@ -180,13 +180,14 @@ float diskFbm(float ang, float r, float seed) {
 }
 
 vec3 diskRamp(float t) {
-  // Linear-light ramp, as on the poster: dark grey -> grey -> white-hot. The orange comes in shadeDisk, in a few streaks.
-  const vec3 c0 = vec3(0.012, 0.011, 0.010);
-  const vec3 c1 = vec3(0.090, 0.086, 0.082);
-  const vec3 c2 = vec3(0.300, 0.292, 0.284);
-  const vec3 c3 = vec3(0.620, 0.610, 0.600);
-  const vec3 c4 = vec3(0.900, 0.890, 0.880);
-  const vec3 c5 = vec3(1.000, 0.985, 0.970);
+  // Linear-light ramp. The original's, taken darker and less orange, after a film's black hole: the rim is a
+  // brown ember that falls to black, the brand's orange (#fc5837) is one band, and the hot side is white.
+  const vec3 c0 = vec3(0.020, 0.004, 0.001);
+  const vec3 c1 = vec3(0.150, 0.030, 0.010);
+  const vec3 c2 = vec3(0.620, 0.110, 0.040);
+  const vec3 c3 = vec3(1.000, 0.300, 0.120);
+  const vec3 c4 = vec3(1.000, 0.640, 0.420);
+  const vec3 c5 = vec3(1.000, 0.930, 0.860);
   vec3 c = mix(c0, c1, smoothstep(0.00, 0.30, t));
   c = mix(c, c2, smoothstep(0.30, 0.60, t));
   c = mix(c, c3, smoothstep(0.60, 0.90, t));
@@ -228,17 +229,10 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float rings = mix(1.0, 0.25 + 1.25 * ringN * ringN, uRings);
 
   float dens = mix(1.0, 0.12 + 1.15 * n, uTurb) * rings;
-  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.84, r);
+  float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.62, r);
 
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
-  // Coloured by the distance from the hole: the brand's orange, hottest at the hole, dark grey at the rim.
-  // The gas carries the colour with it: the borders between the tones are streaked, not drawn with a compass.
-  float q = clamp((r - uDiskIn) / (uDiskOut - uDiskIn), 0.0, 1.0) + (n - 0.5) * 0.16;
-  vec3 tone = mix(vec3(1.0, 0.30, 0.12) * 1.9, vec3(0.974, 0.096, 0.034) * 1.5, smoothstep(0.00, 0.22, q));
-  tone = mix(tone, vec3(0.20, 0.196, 0.192), smoothstep(0.42, 0.80, q));
-  // Bright where it is hot and comes towards us, never quite dark at the rim; the streaks keep their contrast.
-  float glow = clamp(pow(inten, 0.42), 0.34, 1.6);
-  vec3 emit = tone * glow * pow(dens, 1.7) * uDiskGain * 0.5 * fade;
+  vec3 emit = diskRamp(temp * shift * uDiskHeat) * inten * dens * uDiskGain * fade;
   float alpha = clamp(dens * uDiskOpacity, 0.0, 1.0) * fade;
 
   col += trans * emit;
@@ -412,7 +406,7 @@ void main() {
     float rim = smoothstep(-0.012, 0.004, x);
     float fire = rim * (exp(-max(x, 0.0) / reach) + 0.12 * exp(-max(x, 0.0) / (reach * 2.2)));
     vec3 hot = mix(vec3(0.974, 0.096, 0.034), vec3(1.0, 0.72, 0.42), exp(-max(x, 0.0) / (reach * 0.35)));
-    col += hot * fire * 1.5 * uFlame;
+    col += hot * fire * 0.45 * uFlame;
   }
 
   // Wordmark coverage with analytic anti-aliasing from screen-space derivatives.
@@ -789,7 +783,7 @@ void main() {
   float fire = dr > 0.0 ? exp(-dr / reach) + 0.15 * exp(-dr / (reach * 2.5)) : exp(dr / (uInner * 0.025));
   fire *= 1.0 - smoothstep(0.25, 0.95, (r - uOuter) / max(uInner * 0.6 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)), 1e-4)); // out before the edge of what is drawn
   vec3 hot = mix(uAccent, vec3(1.0, 0.72, 0.42), exp(-abs(dr) / (reach * 0.3)));
-  col += hot * fire * 2.4 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)) * fade;
+  col += hot * fire * 0.72 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)) * fade;
 
   // Landed: crisp ruled chart paper. A base line, every fourth level, and subtle columns that fade once settled.
   float level = id < 0.5 ? 0.24 : mod(id, 4.0) == 3.0 ? 0.038 : 0.0;
@@ -1189,6 +1183,7 @@ async function open() {
       params: {
         // Višen's original algotrade-web-2027 defaults for look, camera, lens, intro, pointer and fall.
         sublines: false, nebula: 0, dust: 0, // no orange haze behind the hole
+        diskFalloff: 4.1, diskGain: 2.2, // darker towards the rim than the original (3.2 and 2.4)
       },
     });
     const { ok } = await scene.hero.ready;
