@@ -334,7 +334,7 @@ void main() {
     float rim = smoothstep(-0.012, 0.004, x);
     float fire = rim * (exp(-max(x, 0.0) / reach) + 0.12 * exp(-max(x, 0.0) / (reach * 2.2)));
     vec3 hot = mix(vec3(0.974, 0.096, 0.034), vec3(1.0, 0.72, 0.42), exp(-max(x, 0.0) / (reach * 0.35)));
-    col += hot * fire * 0.45 * uFlame;
+    col += hot * fire * 0.22 * uFlame;
   }
 
   // Wordmark coverage with analytic anti-aliasing from screen-space derivatives.
@@ -711,7 +711,7 @@ void main() {
   float fire = dr > 0.0 ? exp(-dr / reach) + 0.15 * exp(-dr / (reach * 2.5)) : exp(dr / (uInner * 0.025));
   fire *= 1.0 - smoothstep(0.25, 0.95, (r - uOuter) / max(uInner * 0.6 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)), 1e-4)); // out before the edge of what is drawn
   vec3 hot = mix(uAccent, vec3(1.0, 0.72, 0.42), exp(-abs(dr) / (reach * 0.3)));
-  col += hot * fire * 0.72 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)) * fade;
+  col += hot * fire * 0.36 * (1.0 - smoothstep(0.5, 3.0, uOuter - uInner)) * fade;
 
   // Landed: crisp ruled chart paper. A base line, every fourth level, and subtle columns that fade once settled.
   float level = id < 0.5 ? 0.24 : mod(id, 4.0) == 3.0 ? 0.038 : 0.0;
