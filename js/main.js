@@ -123,7 +123,7 @@ async function open() {
         sublines: false, nebula: 0, dust: 0, // no orange haze behind the hole
         // less beaming than the original (0.55): the side of the disk that turns towards us is only a little
         // brighter and whiter than the other. Heat and gain make up for the light it added (1 and 2.4).
-        doppler: 0.36, diskHeat: 1.04, diskGain: 2.6,
+        doppler: 0.3, diskHeat: 1.1, diskGain: 2.8,
       },
     });
     const { ok } = await scene.hero.ready;

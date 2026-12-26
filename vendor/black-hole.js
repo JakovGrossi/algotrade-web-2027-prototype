@@ -106,9 +106,9 @@ vec3 diskRamp(float t) {
   // wide, overlapping steps: grey into orange into white without bands
   vec3 c = mix(c0, c1, smoothstep(0.00, 0.34, t));
   c = mix(c, c2, smoothstep(0.26, 0.60, t));
-  c = mix(c, c3, smoothstep(0.52, 0.82, t));
-  c = mix(c, c4, smoothstep(0.70, 1.08, t));
-  c = mix(c, c5, smoothstep(0.92, 1.40, t));
+  c = mix(c, c3, smoothstep(0.50, 0.76, t));
+  c = mix(c, c4, smoothstep(0.64, 0.98, t));
+  c = mix(c, c5, smoothstep(0.84, 1.24, t));
   return c;
 }
 
