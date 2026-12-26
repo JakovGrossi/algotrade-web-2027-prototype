@@ -99,9 +99,9 @@ vec3 diskRamp(float t) {
   const vec3 c0 = vec3(0.012, 0.005, 0.002);
   const vec3 c1 = vec3(0.300, 0.030, 0.010);
   const vec3 c2 = vec3(0.900, 0.090, 0.032);
-  const vec3 c3 = vec3(1.000, 0.400, 0.180);
-  const vec3 c4 = vec3(1.000, 0.840, 0.700);
-  const vec3 c5 = vec3(1.000, 0.970, 0.930);
+  const vec3 c3 = vec3(0.974, 0.096, 0.034);
+  const vec3 c4 = vec3(1.000, 0.200, 0.070);
+  const vec3 c5 = vec3(1.000, 0.460, 0.240);
   vec3 c = mix(c0, c1, smoothstep(0.00, 0.34, t));
   c = mix(c, c2, smoothstep(0.34, 0.56, t));
   c = mix(c, c3, smoothstep(0.56, 0.76, t));
@@ -333,8 +333,8 @@ void main() {
     float reach = 0.03 + 0.15 * tongue * tongue;
     float rim = smoothstep(-0.012, 0.004, x);
     float fire = rim * (exp(-max(x, 0.0) / reach) + 0.12 * exp(-max(x, 0.0) / (reach * 2.2)));
-    // the colour the disk has here, next to the hole: its warm white, a little warmer at the tips
-    vec3 hot = mix(vec3(1.000, 0.780, 0.620), vec3(1.000, 0.970, 0.930), exp(-max(x, 0.0) / (reach * 0.35)));
+    // red-orange, as the disk
+    vec3 hot = mix(vec3(0.900, 0.090, 0.032), vec3(1.000, 0.840, 0.700), exp(-max(x, 0.0) / (reach * 0.35)));
     col += hot * fire * 0.22 * uFlame;
   }
 
