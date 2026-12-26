@@ -231,12 +231,11 @@ void shadeDisk(vec3 hit, vec3 v, inout vec3 col, inout float trans) {
   float fade = smoothstep(uDiskIn, uDiskIn * 1.07, r) * smoothstep(uDiskOut, uDiskOut * 0.84, r);
 
   float inten = pow(temp, uDiskFalloff) * pow(shift, 3.0);
-  // Coloured by the distance from the hole: the brand's orange around it, then white, dark grey at the rim.
+  // Coloured by the distance from the hole: the brand's orange, hottest at the hole, dark grey at the rim.
   // The gas carries the colour with it: the borders between the tones are streaked, not drawn with a compass.
   float q = clamp((r - uDiskIn) / (uDiskOut - uDiskIn), 0.0, 1.0) + (n - 0.5) * 0.16;
-  vec3 tone = mix(vec3(0.974, 0.096, 0.034) * 1.7, vec3(1.0, 0.62, 0.36), smoothstep(0.00, 0.16, q));
-  tone = mix(tone, vec3(1.0, 0.985, 0.97), smoothstep(0.10, 0.36, q));
-  tone = mix(tone, vec3(0.20, 0.196, 0.192), smoothstep(0.40, 0.78, q));
+  vec3 tone = mix(vec3(1.0, 0.30, 0.12) * 1.9, vec3(0.974, 0.096, 0.034) * 1.5, smoothstep(0.00, 0.22, q));
+  tone = mix(tone, vec3(0.20, 0.196, 0.192), smoothstep(0.42, 0.80, q));
   // Bright where it is hot and comes towards us, never quite dark at the rim; the streaks keep their contrast.
   float glow = clamp(pow(inten, 0.42), 0.34, 1.6);
   vec3 emit = tone * glow * pow(dens, 1.7) * uDiskGain * 0.5 * fade;
