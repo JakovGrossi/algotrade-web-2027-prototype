@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/algotrade-display-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=575adcfb">
+<link rel="stylesheet" href="css/site.css?v=45060f59">
 <script>
   // The pinned scene needs WebGL2 and motion. Everyone else gets the still version.
   (function () {
@@ -56,7 +56,7 @@
       <a href="#questions">Questions</a>
       <a href="#contact">Contact</a>
   </nav>
-  <a class="btn btn--small" data-apply href="mailto:info@algotrade.hr">Remind me</a>
+  <span class="remind remind--bar"><a class="btn btn--small" data-apply href="mailto:info@algotrade.hr">Remind me</a></span>
 </header>
 
 <main>
@@ -66,13 +66,14 @@
 
       <section class="intro" data-intro aria-labelledby="title">
         <img class="intro__still" src="assets/brand/black-hole-still.webp" alt="" width="1484" height="605">
+        <p class="intro__scroll" aria-hidden="true">Scroll</p>
         <div class="intro__text">
           <h1 id="title"><img src="assets/brand/logo-white.svg" alt="AlgoTrade Hackathon 2027" width="191" height="34"></h1>
           <div class="intro__under">
             <p class="intro__when"><time datetime="2027-05-21/2027-05-23">21-23 May 2027</time> Zagreb, Croatia</p>
             <p class="intro__what">Europe's leading student-led quant trading hackathon</p>
-            <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
-            <p class="intro__note" data-apply-note role="status" hidden></p>
+            <span class="remind remind--up"><a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a></span>
+            <p class="intro__note" data-apply-note hidden></p>
           </div>
         </div>
       </section>
@@ -168,7 +169,14 @@
       <h2 id="partners-title">Partners</h2>
       <div class="partners__text">
         <p>The partners for 2027 are to be announced.</p>
-        <a class="btn" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">Become a partner</a>
+        <ul class="partners__facts">
+          <li><b>1,000+</b> applications for 300 places in 2026</li>
+          <li><b>40</b> of last year's competitors had taken part in IOI, IMO, ICPC and similar competitions</li>
+        </ul>
+        <div class="partners__act">
+          <a class="btn" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">Become a partner</a>
+          <a class="link" href="mailto:info@algotrade.hr?subject=Partnering%20with%20AlgoTrade%202027">info@algotrade.hr</a>
+        </div>
       </div>
     </div>
     <div class="tiers">
@@ -281,8 +289,7 @@
       <h2 id="contact-title" data-countdown>Applications open on 11 January</h2>
       <p class="clock" data-clock role="timer" aria-live="off" hidden><span><b data-d></b> <i>days</i></span> <span><b data-h></b> <i>hours</i></span> <span><b data-m></b> <i>minutes</i></span> <span><b data-s></b> <i>seconds</i></span></p>
       <div class="end__act">
-        <a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a>
-        <p class="end__note" data-apply-note role="status" hidden></p>
+        <span class="remind"><a class="btn" data-apply href="mailto:info@algotrade.hr">Remind me on 11 January</a></span>
       </div>
       <p class="end__write">Contact us at <a class="link" href="mailto:info@algotrade.hr">info@algotrade.hr</a></p>
       <ul class="end__links">
@@ -299,6 +306,6 @@
   <a class="link" href="#top">Back to top</a>
 </footer>
 
-<script src="js/site.bundle.js?v=a51cbd58" defer></script>
+<script src="js/site.bundle.js?v=570c017f" defer></script>
 </body>
 </html>

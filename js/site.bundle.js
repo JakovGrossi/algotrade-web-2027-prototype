@@ -1227,9 +1227,12 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu
 /* ---- applications: what the main button does today ------------------------- */
 const OPENS = new Date('2027-01-11T00:00:00+01:00'), CLOSES = new Date('2027-03-02T00:00:00+01:00');
 const APPLY_URL = ''; // put the application form here before 11 January
+// MAILING LIST: not connected yet. Put the list's sign-up address here (a form that takes a field called "email"),
+// or replace join() below with the service's own call. While it is empty the form only shows its confirmation.
+const LIST_URL = '';
 // ?today=2027-03-10 shows the page as it will be on that day
 const asked = new URLSearchParams(location.search).get('today');
-const now = /^\d{4}-\d\d-\d\d$/.test(asked) ? new Date(`${asked}T12:00:00+01:00`) : new Date(), state = now < OPENS ? 'soon' : now < CLOSES ? 'open' : 'closed';
+const now = /^\d{4}-\d\d-\d\d$/.test(asked) ? new Date(`${asked}T12:00:00+01:00`) : new Date(), state = now < OPENS ? 'soon' : now >= CLOSES ? 'closed' : APPLY_URL ? 'open' : 'wait';
 
 const ICS = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AlgoTrade//2027//EN', 'BEGIN:VEVENT',
   'UID:applications-open-2027@algotrade.hr', 'DTSTAMP:20261225T000000Z',
@@ -1239,38 +1242,84 @@ const ICS = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AlgoTrade//2027//EN', 
   'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:AlgoTrade 2027 applications open', 'TRIGGER:PT9H', 'END:VALARM',
   'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 
-for (const a of $$('[data-apply]')) {
-  if (state === 'soon') {
-    a.href = URL.createObjectURL(new Blob([ICS], { type: 'text/calendar' }));
-    a.download = 'algotrade-2027-applications-open.ics';
-  } else if (state === 'open') {
-    a.textContent = 'Apply'; a.href = APPLY_URL || 'mailto:info@algotrade.hr?subject=AlgoTrade%202027%20application';
-  } else a.hidden = true;
-}
-const notes = $$('[data-apply-note]');
-notes.forEach((el) => {
-  // before they open, the first screen says so; the Contact section already counts down to it
-  el.hidden = state === 'soon' && !el.closest('.intro');
-  if (state === 'soon') el.textContent = 'Applications open on 11 January';
-  if (state === 'open') el.textContent = 'Applications are open until 1 March';
-  if (state === 'closed') el.textContent = 'Applications are closed';
-});
-// The reminder is a calendar file. The page says so once it is taken, and offers another way: a browser inside
-// a chat app may not save files.
 const GCAL = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=AlgoTrade%202027%20applications%20open'
   + '&dates=20270111/20270112&details=Applications%20close%20on%201%20March%202027.';
-if (state === 'soon') for (const a of $$('[data-apply]')) a.addEventListener('click', () => {
-  notes.forEach((el) => {
-    el.hidden = false;
-    el.innerHTML = `Calendar file saved. No file? <a class="link" href="${GCAL}" target="_blank" rel="noopener">Add it to Google Calendar</a>`;
-  });
-  measure(); // the note under the first screen's button is two lines now
+
+$$('[data-apply-note]').forEach((el) => {
+  el.hidden = false;
+  el.textContent = { soon: 'Applications open on 11 January', wait: 'Applications open soon', open: 'Applications are open until 1 March', closed: 'Applications are closed' }[state];
 });
+
+/* Until there is a form to apply with, the button opens two choices beside itself: the mailing list, and the
+   opening day in the calendar. What was chosen is confirmed in the same place. */
+function join(email) {
+  if (!LIST_URL) return Promise.resolve(false); // design only: nothing is sent anywhere yet
+  return fetch(LIST_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ email }) }).then(() => true);
+}
+let openPanel = null;
+function close(focus) {
+  if (!openPanel) return;
+  const { panel, button } = openPanel; openPanel = null;
+  panel.hidden = true; button.setAttribute('aria-expanded', 'false');
+  if (focus) button.focus();
+}
+for (const a of $$('[data-apply]')) {
+  if (state === 'open') { a.textContent = 'Apply'; a.href = APPLY_URL; continue; }
+  if (state === 'closed') { a.hidden = true; continue; }
+  if (state === 'wait') a.textContent = a.closest('.bar') ? 'Get updates' : 'Tell me when applications open';
+  const id = `remind-${a.closest('.bar') ? 'bar' : a.closest('.intro') ? 'intro' : 'end'}`;
+  const panel = document.createElement('div');
+  panel.className = 'remind__panel'; panel.id = id; panel.hidden = true;
+  panel.innerHTML = `
+    <form class="remind__list" novalidate>
+      <label for="${id}-email">Email me when applications open</label>
+      <div><input id="${id}-email" type="email" name="email" autocomplete="email" placeholder="name@university.edu" required>
+      <button class="btn btn--small" type="submit">Join the list</button></div>
+      <p class="remind__say" role="status" hidden></p>
+    </form>
+    ${state === 'soon' ? `<div class="remind__cal">
+      <a class="link" data-ics download="algotrade-2027-applications-open.ics">Add 11 January to my calendar</a>
+      <p class="remind__say" role="status" hidden></p>
+    </div>` : ''}`;
+  a.after(panel);
+  a.setAttribute('role', 'button'); a.setAttribute('aria-expanded', 'false'); a.setAttribute('aria-controls', id);
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const mine = openPanel?.panel === panel;
+    close();
+    if (mine) return;
+    panel.hidden = false; a.setAttribute('aria-expanded', 'true'); openPanel = { panel, button: a };
+    $('input', panel).focus({ preventScroll: true });
+  });
+  const form = $('form', panel), said = $('.remind__say', form), input = $('input', form);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    said.hidden = false;
+    if (!input.validity.valid) { said.textContent = input.value ? 'That does not look like an email address.' : 'Write your email address first.'; input.focus(); return; }
+    join(input.value).then((sent) => {
+      form.classList.add('is-done');
+      said.textContent = sent ? 'You are on the list. We will write to you when applications open.'
+        : 'You are on the list. (Preview: the mailing list is not connected yet.)';
+    }, () => { said.textContent = 'That did not go through. Try again, or write to info@algotrade.hr.'; });
+  });
+  const ics = $('[data-ics]', panel);
+  if (ics) {
+    ics.href = URL.createObjectURL(new Blob([ICS], { type: 'text/calendar' }));
+    ics.addEventListener('click', () => {
+      const say = $('.remind__cal .remind__say', panel);
+      say.hidden = false;
+      say.innerHTML = `Calendar file saved. No file? <a class="link" href="${GCAL}" target="_blank" rel="noopener">Add it to Google Calendar</a>`;
+    });
+  }
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPanel) close(true); });
+addEventListener('pointerdown', (e) => { if (openPanel && !e.target.closest('.remind')) close(); });
 
 // One reminder button at a time: the bar's steps aside while the first screen's own is in view.
 const heroBtn = $('.intro [data-apply]'), barBtn = $('.bar [data-apply]');
 function twin() {
   const r = heroBtn.getBoundingClientRect();
+  root.classList.toggle('has-scrolled', scrollY > 8); // the word "Scroll" on the first screen goes once it is obeyed
   barBtn.classList.toggle('is-twin', !heroBtn.hidden && r.bottom > 0 && r.top < innerHeight && !intro.inert);
 }
 addEventListener('scroll', twin, { passive: true }); addEventListener('resize', twin); twin();
@@ -1280,8 +1329,8 @@ const days = (to) => {
   const today = new Date(now.toLocaleDateString('en-CA', { timeZone: 'Europe/Zagreb' }));
   return Math.round((new Date(to) - today) / 864e5);
 };
-const until = state === 'soon' ? OPENS : CLOSES, clock = $('[data-clock]'), started = Date.now();
-$('[data-countdown]').textContent = state === 'soon' ? 'Applications open in' : state === 'open' ? 'Applications close in' : 'Applications are closed';
+const until = state === 'soon' ? OPENS : CLOSES, counts = state === 'soon' || state === 'open', clock = $('[data-clock]'), started = Date.now();
+$('[data-countdown]').textContent = { soon: 'Applications open in', wait: 'Applications open soon', open: 'Applications close in', closed: 'Applications are closed' }[state];
 // The countdown's digits are drawn in pixels, five wide and seven high, like the vortex they stand beside.
 const DIGITS = ['01110100011001110101110011000101110', '00100011000010000100001000010001110', '01110100010000100010001000100011111',
   '11110000010000101110000010000111110', '00010001100101010010111110001000010', '11111100001111000001000011000101110',
@@ -1302,7 +1351,7 @@ function count() {
   });
   setTimeout(count, 1000 - ((Date.now() - started) % 1000));
 }
-if (state !== 'closed') { clock.hidden = false; count(); }
+if (counts) { clock.hidden = false; count(); }
 
 /* The candle we are in now. */
 const since = -days('2027-01-11'), current = Math.floor((since * COUNT) / SPAN_DAYS);
