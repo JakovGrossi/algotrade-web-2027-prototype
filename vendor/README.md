@@ -8,18 +8,13 @@
 | `market-book.js` | order book script, `MarketBook…DyAxZsyh.js` | none |
 | `landing.js` | new | where the candles land |
 
-Changes in `black-hole.js`:
+Changes in `black-hole.js` (the look of the black hole, funnel and 3D candlesticks is the original one from `algotrade-web-2027`):
 
-- One canvas pixel per pixel of the poster artwork (331 across at 1920), without smoothing
-- Output snapped to the artwork's greys and `#fc5837`; no film grain
-- Disk in greys, torn into strokes, with a few orange ones and a few that stay grey. It was orange to white. The orange and grey patches grow in and shrink away with each of the two copies of the pattern, so they never switch in one frame
-- Rising candles light grey instead of blue
-- Funnel lines one pixel wide and a little stronger
-- After the funnel, the hole swallows the grid from the edge inwards (`LAND.edge`), lets 25 candles go as the edge passes them, and they swing to their dates (`fly` in the shaders). A candle that lands in the other colour turns over on the way. The chart is a second drawing of the same mesh, ruled from left to right (`LAND.ruled`)
+- Full-resolution ray-traced black hole (`diskRamp`, stars, ember dust, nebula, bloom, ACES grade, film grain, sharp text) and full-resolution Flamm's paraboloid funnel with 3D orange and blue candlesticks
+- After the funnel, the hole swallows the grid from the edge inwards (`LAND.edge`), lets 25 candles go as the edge passes them, and they swing smoothly to their dates (`fly` in the shaders). A candle that lands in the other colour turns over on the way. The chart is a second drawing of the same mesh, ruled smoothly from left to right (`LAND.ruled`)
 - The hole hangs centred above the title and comes to the middle of the screen on the way in (`LAND.lift`)
 - Landed wicks take the colour of their body. A landed candle is orange, white or grey: the calendar says which (`tint` in `js/calendar.js`)
-- The logo is the team's own (`js/mark.js`), with the width, the distance under the hole and the bending of the original. It is drawn in the screen's pixels, everything else in cells
+- The logo is the team's own (`js/mark.js`), with the width, the distance under the hole and the gravitational bending of the original
 - `LAND.view` sets the framing: the original's, moved up so the date and the button fit under the logo (`frame` in `js/main.js`)
 - Camera, lens, intro, pointer, dragging and the fall are the original's, with its default parameters
 - The tuning panel is removed
-- The orange line on which the funnel opens is thicker and has torn edges instead of being a clean circle (`crest` in the funnel's shader)

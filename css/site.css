@@ -66,7 +66,7 @@ a { color: inherit; }
 .host { display: none; }
 .is-live .track { height: calc(var(--screens, 3.92) * 100svh); }
 .is-live .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
-.is-live .host { display: block; position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .5s; }
+.is-live .host { display: block; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
 .has-scene .host { opacity: 1; }
 .is-live .intro, .is-live .dates { position: absolute; inset: 0; pointer-events: none; }
 .is-live .intro a { pointer-events: auto; }
@@ -80,7 +80,7 @@ a { color: inherit; }
 
 /* js/main.js sets --unit, --hole, --logo, --top and --gap from the scene's own measures */
 .intro { position: relative; min-height: 100svh; overflow: clip; text-align: center; }
-.intro__still { position: absolute; top: var(--hole, 34svh); left: 50%; width: calc(var(--unit, 1000px) * 0.9086); height: auto; max-width: none; image-rendering: pixelated; translate: -53.99% -54.99%; }
+.intro__still { position: absolute; top: var(--hole, 34svh); left: 50%; width: calc(var(--unit, 1000px) * 1.2367); height: auto; max-width: none; translate: -50% -62.04%; }
 .intro__text { position: absolute; top: var(--top, 58svh); left: 0; right: 0; padding-inline: var(--edge); transform: translateY(var(--sink, 0)) scale(var(--grow, 1)); transform-origin: 50% calc(var(--hole) - var(--top)); }
 .intro h1 { width: var(--logo, min(83vw, 75rem)); margin: 0 auto var(--gap, 1.5rem); line-height: 0; }
 .intro h1 img { width: 100%; }
@@ -91,28 +91,28 @@ a { color: inherit; }
 .intro__note { margin-top: .625rem; color: var(--light); font-size: .9375rem; }
 
 /* ---- dates ---- */
-.dates { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 1rem; padding: clamp(5rem, 9.5vh, 6.25rem) var(--edge) clamp(1.5rem, 6vh, 4rem); }
+.dates { --rule: 2px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 1rem; padding: clamp(5rem, 9.5vh, 6.25rem) var(--edge) clamp(1.5rem, 6vh, 4rem); }
 .dates h2 { font-size: var(--t1); }
 .dates__plot { position: relative; min-height: 9rem; }
-.today { position: absolute; left: var(--today-x); top: var(--today-y); width: var(--cell); height: var(--stem); translate: -50%; background: var(--white); }
+.today { position: absolute; left: var(--today-x); top: var(--today-y); width: var(--rule); height: var(--stem); translate: -50%; background: var(--white); }
 .today b { position: absolute; bottom: 100%; left: calc(50% + max(0px, 1.875rem - var(--today-x))); translate: -50%; padding: .125rem .5rem; background: var(--white); color: #000; font-size: .875rem; font-weight: 640; line-height: 1.35; }
 html:not(.is-live) .dates__plot { height: 50vh; }
-.dates canvas { image-rendering: pixelated; }
+.dates canvas { display: block; }
 .dates__below { position: relative; min-height: 13.5rem; margin-top: -1.5rem; line-height: 1.35; }
 .dates time { display: block; font-weight: 760; font-stretch: 120%; font-size: var(--t3); }
 /* A place along the plot is a date. js/main.js sets --x0 and --w, the plot's left edge and width;
    --t is the share of the 133 days from 11 January to 23 May. */
 .months { position: absolute; top: 0; left: var(--x0, 0px); width: var(--w, 100%); max-width: none; display: grid; grid-template-columns: 21fr 28fr 31fr 30fr 23fr; color: var(--light); font-size: 1rem; }
 .months span { padding: .5rem 0 0 .75rem; border-left: 1px solid var(--mid); }
-.months::before, .months::after { content: ""; position: absolute; top: 0; height: var(--cell); }
+.months::before, .months::after { content: ""; position: absolute; top: 0; height: var(--rule); }
 .months::before { left: 94.74%; width: 3%; background: var(--white); } /* lectures, 17 to 20 May */
 .months::after { left: 97.74%; right: 0; background: var(--orange); } /* in Zagreb, 21 to 23 May */
-.calls::before { content: ""; position: absolute; top: 0; left: var(--x0, 0px); width: calc(var(--w, 100%) * .3684); height: var(--cell); background: var(--orange); } /* applications are open */
-.calls li { --drop: calc(var(--n) * 3.6rem + 2.75rem); position: absolute; top: 0; left: calc(var(--x0, 0px) + var(--w, 100%) * var(--t)); padding: var(--drop) 0 0 .75rem; border-left: var(--cell) solid var(--orange); margin-left: calc(var(--cell) / -2); white-space: nowrap; line-height: 1.25; }
+.calls::before { content: ""; position: absolute; top: 0; left: var(--x0, 0px); width: calc(var(--w, 100%) * .3684); height: var(--rule); background: var(--orange); } /* applications are open */
+.calls li { --drop: calc(var(--n) * 3.6rem + 2.75rem); position: absolute; top: 0; left: calc(var(--x0, 0px) + var(--w, 100%) * var(--t)); padding: var(--drop) 0 0 .75rem; border-left: var(--rule) solid var(--orange); margin-left: calc(var(--rule) / -2); white-space: nowrap; line-height: 1.25; }
 .calls li:nth-child(1), .calls li:nth-child(3) { --n: 0; } .calls li:nth-child(2) { --n: 1; }
 /* the week in May starts under May, or further left where May is too narrow for the words */
 .week { position: absolute; top: 2.75rem; right: calc(100% - var(--x0, 0px) - var(--w, 100%)); width: max(var(--w, 100%) * .1729, 17rem); display: grid; gap: .75rem; line-height: 1.25; }
-.week li { padding-left: .75rem; border-left: var(--cell) solid var(--white); }
+.week li { padding-left: .75rem; border-left: var(--rule) solid var(--white); }
 .week .week__hack { border-left-color: var(--orange); }
 .week time { font-size: 1.0625rem; }
 
@@ -274,8 +274,8 @@ figcaption { margin-top: .75rem; color: var(--light); font-size: 1rem; line-heig
   .calls li { top: var(--y); left: 0; right: 0; translate: 0 -.66rem; margin-left: 0; padding: 0 0 0 .625rem; white-space: normal; font-size: .9375rem; }
   .week { top: var(--total); right: 0; left: 0; width: auto; translate: 0 -100%; gap: .5rem; font-size: .9375rem; }
   .dates time { font-size: 1.0625rem; }
-  .today { width: calc(var(--cell) * 3); height: var(--cell); translate: calc(var(--flip) * -100%) -50%; }
-  .today b { bottom: auto; top: 50%; left: 0; translate: calc(var(--cell) * 3 * (1 - var(--flip)) - 100% * var(--flip)) -50%; }
+  .today { width: .75rem; height: var(--rule); translate: calc(var(--flip) * -100%) -50%; }
+  .today b { bottom: auto; top: 50%; left: 0; translate: calc(.75rem * (1 - var(--flip)) - 100% * var(--flip)) -50%; }
 }
 @media (max-width: 45rem) and (max-height: 46rem) {
   .dates { padding-top: 4.75rem; row-gap: .75rem; }

@@ -5,14 +5,6 @@ const ease = (x) => { const t = clamp(x); return t * t * t * (t * (t * 6 - 15) +
 
 export const CELL = {
   size: 4,
-  px: 4, // the same in canvas pixels
-  // The scene is drawn at two pixels per cell of the artwork. The canvas has the screen's own pixels,
-  // because the logo is not made of cells.
-  fit(w, h) {
-    const x = Math.max(16, Math.round(w / this.size)), y = Math.max(16, Math.round(h / this.size));
-    this.px = Math.max(1, Math.round(this.size * (globalThis.devicePixelRatio || 1)));
-    return { bw: x * this.px, bh: y * this.px, w: x * 2, h: y * 2 };
-  },
 };
 
 const NOWHERE = { k: -1, l: 0, body: [0, 0, 0, 0, 0, 0], wick: [0, 0, 0, 0, 0] };

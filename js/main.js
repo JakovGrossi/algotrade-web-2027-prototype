@@ -31,28 +31,26 @@ function frame(vw) {
 let levels = 19; // the lines of the chart's paper: the rings of the scene's funnel, known once it has drawn
 function measure() {
   const vw = root.clientWidth, dpr = devicePixelRatio || 1;
-  // The artwork is 331 cells wide at 1920 px. Cells stay whole device pixels.
+  // Kept on :root for the sections below the opening scene (podium, tier rules, nav underline).
   const cell = Math.max(1, Math.round(Math.min(Math.max(vw / 331, 3), 7) * dpr)) / dpr;
   root.style.setProperty('--cell', `${cell}px`);
   CELL.size = cell;
   screenH = intro.clientHeight;
   [FALL, HAND] = vw < 720 ? [0.7, 0.85] : [0.86, 1.1];
   root.style.setProperty('--screens', 1 + FALL + HAND + SETTLE + HOLD);
-  const w = Math.ceil(vw / cell), h = Math.ceil(screenH / cell);
-  host.style.width = `${w * cell}px`; host.style.height = `${h * cell}px`;
   frame(vw);
 
   const box = plot.getBoundingClientRect(), from = (live() ? stage : plot).getBoundingClientRect();
   const down = matchMedia('(max-width: 45rem)').matches; // phones: time runs down the screen
   levels = live() ? LAND.ringMax : 19;
-  const plan = (down ? layoutDown : layout)({ left: box.left - from.left, top: box.top - from.top, width: box.width, height: box.height }, cell, levels);
-  const nudge = plan.left * cell - (box.left - from.left); // whole cells against the text column
+  const dx = box.left - from.left, dy = box.top - from.top;
+  const plan = (down ? layoutDown : layout)({ left: dx, top: dy, width: box.width, height: box.height });
   if (down) {
     // every date stands beside its own bar; "Today" goes on the side of the bar that is empty
-    const dx = box.left - from.left, dy = box.top - from.top, y = (c) => (c.row + c.thick / 2) * cell - dy;
+    const y = (c) => c.cy - dy;
     for (let i = 0; i < COUNT; i++) {
       const g = barOf(i), c = plan.columns[g], flip = g >= plan.columns.length / 2;
-      dates.style.setProperty(`--c${i}`, `${(flip ? c.low - 1 : c.high + 1) * cell - dx}px`);
+      dates.style.setProperty(`--c${i}`, `${(flip ? c.low - 4 : c.high + 4) - dx}px`);
       dates.style.setProperty(`--h${i}`, `${y(c)}px`);
       dates.style.setProperty(`--f${i}`, flip ? 1 : 0);
     }
@@ -60,25 +58,26 @@ function measure() {
       const bar = plan.columns[barOf(Math.floor(parseFloat(li.style.getPropertyValue('--t')) * COUNT))];
       li.style.setProperty('--y', `${y(bar)}px`);
     }
-    dates.style.setProperty('--total', `${(plan.top + plan.total) * cell - dy}px`);
+    dates.style.setProperty('--total', `${plan.top + plan.total - dy}px`);
   } else {
-  const middle = (c) => (c.x + c.body / 2 - plan.left) * cell + nudge;
-  plan.columns.forEach((c, i) => {
-    // the "Today" label (60 px wide) stands above every candle it would cover, on a stem down to its own
-    const label = Math.max(30, middle(c));
-    const top = Math.min(c.high, ...plan.columns.filter((o) => Math.abs(middle(o) - label) < 30 + o.body * cell / 2).map((o) => o.high));
-    dates.style.setProperty(`--c${i}`, `${middle(c)}px`);
-    dates.style.setProperty(`--h${i}`, `${(top - 1) * cell - (box.top - from.top)}px`);
-    dates.style.setProperty(`--stem${i}`, `${(c.high - top + 1) * cell}px`);
-  });
-  // the plot's left edge and width: the months and the dates under it are placed along these
-  dates.style.setProperty('--x0', `${nudge}px`);
-  dates.style.setProperty('--w', `${plan.total * cell}px`);
+    const middle = (c) => c.cx - dx;
+    plan.columns.forEach((c, i) => {
+      // the "Today" label (60 px wide) stands above every candle it would cover, on a stem down to its own
+      const label = Math.max(30, middle(c));
+      const top = Math.min(c.high, ...plan.columns.filter((o) => Math.abs(middle(o) - label) < 30 + o.body / 2).map((o) => o.high));
+      dates.style.setProperty(`--c${i}`, `${middle(c)}px`);
+      dates.style.setProperty(`--h${i}`, `${top - 4 - dy}px`);
+      dates.style.setProperty(`--stem${i}`, `${c.high - top + 4}px`);
+    });
+    // the plot's left edge and width: the months and the dates under it are placed along these
+    dates.style.setProperty('--x0', `${plan.left - dx}px`);
+    dates.style.setProperty('--w', `${plan.total}px`);
   }
-  if (live()) Object.assign(LAND, toClip(plan, w, h));
+  if (live()) Object.assign(LAND, toClip(plan, host.clientWidth || vw, host.clientHeight || screenH));
   else {
     drawStill(still, plan);
-    still.style.marginTop = `${plan.top * cell}px`; still.style.width = `${still.width * cell}px`; still.style.height = `${still.height * cell}px`;
+    still.style.marginTop = `${plan.top - dy}px`;
+    still.style.width = `${still.dataset.cssW}px`; still.style.height = `${still.dataset.cssH}px`;
   }
 }
 
@@ -118,10 +117,10 @@ async function open() {
   try {
     const { t: mountHero } = await import('../vendor/black-hole.js');
     scene = mountHero(host, {
-      debug: { scale: 1 }, reducedMotion: false, allowSoftware: true, expose: true, wordmarkSvg: MARK,
+      reducedMotion: false, allowSoftware: true, expose: true, wordmarkSvg: MARK,
       params: {
-        // Only the look differs from the original. Camera, lens, intro, pointer and fall are its own defaults.
-        sublines: false, textGlow: 0, dust: 0, nebula: 0, stars: 0.9, grain: 0, bloom: 0.12, vignette: 0.25, diskGain: 4,
+        // Višen's original algotrade-web-2027 defaults for look, camera, lens, intro, pointer and fall.
+        sublines: false,
       },
     });
     const { ok } = await scene.hero.ready;
